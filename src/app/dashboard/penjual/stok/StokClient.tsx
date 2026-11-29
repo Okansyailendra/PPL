@@ -244,26 +244,34 @@ export default function StokClient({ initialProducts = [], initialCategories = [
           setScannerStatus('Arahkan kamera ke barcode produk...');
 
           if (videoRef.current) {
-            codeReaderInstance.decodeFromConstraints(
-              { video: { facingMode: 'environment' } },
-              videoRef.current,
-              (result: any) => {
-                if (result) {
-                  const detectedCode = result.getText();
-                  playBeep();
-                  handleBarcodeDetected(detectedCode);
-                  if (codeReaderInstance) {
-                    codeReaderInstance.reset();
-                  }
+            const onDecodeResult = (result: any) => {
+              if (result) {
+                const detectedCode = result.getText();
+                playBeep();
+                handleBarcodeDetected(detectedCode);
+                if (codeReaderInstance) {
+                  codeReaderInstance.reset();
                 }
               }
-            ).catch((err: any) => {
-              console.log('ZXing scan error:', err);
-            });
+            };
+
+            try {
+              await codeReaderInstance.decodeFromConstraints(
+                { video: { facingMode: { ideal: 'environment' } } },
+                videoRef.current,
+                onDecodeResult
+              );
+            } catch {
+              await codeReaderInstance.decodeFromConstraints(
+                { video: true },
+                videoRef.current,
+                onDecodeResult
+              );
+            }
           }
         } catch (err) {
-          console.error('Camera error:', err);
-          setScannerStatus('Tidak dapat mengakses kamera. Pastikan izin kamera aktif.');
+          console.warn('Camera fallback/permission notice:', err);
+          setScannerStatus('Tidak dapat mengakses kamera. Pastikan izin kamera aktif atau gunakan input manual.');
         }
       };
 

@@ -6,6 +6,7 @@ import {
   Sparkles,
   TrendingUp,
   MessageSquare,
+  ShoppingCart,
   Tag,
   ArrowRight,
   Send,
@@ -24,6 +25,11 @@ export default function ChatPage() {
 
   // Suggested prompts matching the mockup
   const quickPrompts = [
+    {
+      title: 'Catat Penjualan Kilat',
+      text: 'Laku 2 Indomie Goreng tunai',
+      icon: ShoppingCart,
+    },
     {
       title: 'Analisis Produk',
       text: 'Apa saja produk yang paling laku minggu ini?',

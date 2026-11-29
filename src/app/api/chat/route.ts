@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { supabase } from '@/lib/supabase';
 import { requireSellerApi } from '@/lib/auth';
 import { startChatWithFallback } from '@/lib/gemini';
 import { applyRateLimit } from '@/lib/rate-limit';
+import { findBestMatchingProduct } from '@/lib/chat-product-match';
 import type { ChatMessage } from '@/types';
 
 export async function POST(req: NextRequest) {
@@ -104,58 +106,152 @@ Jika ditanya tentang sisa stok atau tagihan pelanggan, langsung sebutkan detail 
     const executeFunction = async (name: string, args: any) => {
       if (name === 'kurangi_stok') {
         const { nama_barang, jumlah_terjual, metode_pembayaran } = args;
-        
-        const { data: item } = await supabase
+        const qty = Math.floor(Number(jumlah_terjual));
+
+        if (!nama_barang || !Number.isFinite(qty) || qty <= 0) {
+          return {
+            success: false,
+            message: 'Nama barang dan jumlah terjual harus valid (minimal 1).',
+          };
+        }
+
+        const { data: sellerProducts, error: fetchErr } = await supabase
           .from('products')
           .select('*')
-          .eq('umkm_id', userId)
-          .ilike('name', `%${nama_barang}%`)
-          .single();
-          
-        if (item) {
-          const newStock = Math.max(0, item.stock - jumlah_terjual);
-          
-          await supabase
-            .from('products')
-            .update({ stock: newStock })
-            .eq('id', item.id);
-            
-          const totalAmount = item.price * jumlah_terjual;
-          await supabase
-            .from('transactions')
-            .insert({
-              umkm_id: userId,
-              type: 'IN',
-              category: 'PENJUALAN',
-              payment_method: metode_pembayaran === 'CREDIT' ? 'CREDIT' : 'CASH',
-              total_amount: totalAmount,
-              items: [{ name: item.name, quantity: jumlah_terjual, price: item.price }]
-            });
-            
-          return { success: true, message: `Stok ${item.name} berhasil dikurangi ${jumlah_terjual}. Transaksi penjualan tercatat di Buku Besar sebagai ${metode_pembayaran || 'CASH'}. Sisa stok: ${newStock} ${item.unit}` };
+          .eq('umkm_id', userId);
+
+        if (fetchErr || !sellerProducts) {
+          return {
+            success: false,
+            message: 'Gagal memuat daftar barang dari database.',
+          };
         }
-        return { success: false, message: `Barang ${nama_barang} tidak ditemukan di database.` };
+
+        const item = findBestMatchingProduct(sellerProducts, String(nama_barang));
+        if (!item) {
+          return { success: false, message: `Barang ${nama_barang} tidak ditemukan di database.` };
+        }
+
+        const currentStock = Number(item.stock) || 0;
+        if (currentStock < qty) {
+          return {
+            success: false,
+            message: `Stok ${item.name} tidak mencukupi (tersisa ${currentStock} ${item.unit || 'pcs'}, diminta ${qty}).`,
+          };
+        }
+
+        const newStock = currentStock - qty;
+        const { error: stockUpdateErr } = await supabase
+          .from('products')
+          .update({ stock: newStock })
+          .eq('id', item.id)
+          .eq('umkm_id', userId);
+
+        if (stockUpdateErr) {
+          return {
+            success: false,
+            message: `Gagal memperbarui stok ${item.name}: ${stockUpdateErr.message}`,
+          };
+        }
+
+        const normalizedMethod =
+          metode_pembayaran === 'CREDIT' ||
+          metode_pembayaran === 'TRANSFER' ||
+          metode_pembayaran === 'QRIS'
+            ? metode_pembayaran
+            : 'CASH';
+        const paymentStatus = normalizedMethod === 'CREDIT' ? 'UNPAID' : 'PAID';
+        const unitPrice = Number(item.price) || 0;
+        const totalAmount = unitPrice * qty;
+        const nowIso = new Date().toISOString();
+
+        const { error: trxErr } = await supabase
+          .from('transactions')
+          .insert({
+            umkm_id: userId,
+            type: 'IN',
+            category: 'PENJUALAN',
+            payment_method: normalizedMethod,
+            payment_status: paymentStatus,
+            total_amount: totalAmount,
+            items: [
+              {
+                productId: item.id,
+                name: item.name,
+                quantity: qty,
+                price: unitPrice,
+                costPrice: Number(item.cost_price) || 0,
+                unit: item.unit || 'pcs',
+                subtotal: totalAmount,
+              },
+            ],
+            transaction_date: nowIso,
+            created_at: nowIso,
+          });
+
+        if (trxErr) {
+          return {
+            success: false,
+            message: `Stok ${item.name} diperbarui ke ${newStock}, tetapi gagal mencatat transaksi: ${trxErr.message}`,
+          };
+        }
+
+        revalidatePath('/dashboard/penjual');
+        revalidatePath('/dashboard/penjual/transaksi');
+        revalidatePath('/dashboard/penjual/stok');
+        revalidatePath('/dashboard/penjual/laporan');
+        revalidatePath('/dashboard/penjual/piutang');
+
+        return {
+          success: true,
+          message: `Stok ${item.name} berhasil dikurangi ${qty}. Transaksi penjualan (Rp${totalAmount.toLocaleString('id-ID')}) tercatat di Buku Besar sebagai ${normalizedMethod}. Sisa stok: ${newStock} ${item.unit || 'pcs'}`,
+        };
       } else if (name === 'catat_kasbon') {
         const { nama_pelanggan, jumlah_utang, nama_barang } = args;
-        
+        const cleanCustomer = String(nama_pelanggan || '').trim();
+        const debtAmount = Math.round(Number(jumlah_utang));
+
+        if (!cleanCustomer || !Number.isFinite(debtAmount) || debtAmount <= 0) {
+          return {
+            success: false,
+            message: 'Nama pelanggan dan nominal kasbon harus valid (lebih dari Rp 0).',
+          };
+        }
+
         // Asumsi jatuh tempo 7 hari dari sekarang
         const dueDate = new Date();
         dueDate.setDate(dueDate.getDate() + 7);
+        const nowIso = new Date().toISOString();
 
         const { error } = await supabase
           .from('debts')
           .insert({
             umkm_id: userId,
-            customer_name: nama_pelanggan,
-            amount: jumlah_utang,
+            customer_name: cleanCustomer,
+            customer_phone: null,
+            amount: debtAmount,
+            paid_amount: 0,
+            remaining_amount: debtAmount,
+            type: 'BARANG',
             status: 'UNPAID',
-            due_date: dueDate.toISOString().split('T')[0]
+            due_date: dueDate.toISOString().split('T')[0],
+            notes: nama_barang
+              ? `Kasbon via Copilot AI: ${String(nama_barang).trim()}`
+              : 'Kasbon dicatat via Copilot AI',
+            created_at: nowIso,
           });
-          
+
         if (!error) {
-          return { success: true, message: `Berhasil mencatat kasbon baru:\n- Pelanggan: ${nama_pelanggan}\n- Nominal: Rp${jumlah_utang}\n- Keterangan: ${nama_barang || 'Utang warung'}` };
+          revalidatePath('/dashboard/penjual');
+          revalidatePath('/dashboard/penjual/piutang');
+          revalidatePath('/dashboard/penjual/laporan');
+
+          return {
+            success: true,
+            message: `Berhasil mencatat kasbon baru:\n- Pelanggan: ${cleanCustomer}\n- Nominal: Rp${debtAmount.toLocaleString('id-ID')}\n- Keterangan: ${nama_barang || 'Utang warung'}`,
+          };
         }
-        return { success: false, message: `Gagal mencatat kasbon untuk ${nama_pelanggan}.` };
+        return { success: false, message: `Gagal mencatat kasbon untuk ${cleanCustomer}.` };
       }
       return null;
     };
