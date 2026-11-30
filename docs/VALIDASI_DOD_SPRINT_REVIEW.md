@@ -48,6 +48,7 @@ Berikut pemetaan validasi dari Product Backlog awal (`PPL-01` s.d. `PPL-16`) bes
 | **TASK-81** & **TASK-119** | Simulasi Lapangan Skenario Transaksi Nyata, Evaluasi Usability, & Lembar Skenario UAT (`DEL-8`) | Disusun oleh Zaidan (`24-068`) menggantikan Tia (`24-138`) pada [`LAPORAN_SIMULASI_LAPANGAN_UAT_TASK_81_119.md`](./LAPORAN_SIMULASI_LAPANGAN_UAT_TASK_81_119.md). Memuat skenario `SKN-01` s.d. `SKN-08`, uji pesan WA, APK Android, & evaluasi 5 dimensi usability. | **SELESAI** |
 | **TASK-120** | Pembuatan Buku Panduan Penggunaan Aplikasi Wadira | Disusun oleh Zaidan (`24-068`) menggantikan Tia (`24-138`) pada [`BUKU_PANDUAN_PENGGUNAAN_WADIRA_TASK_120.md`](./BUKU_PANDUAN_PENGGUNAAN_WADIRA_TASK_120.md) mencakup instalasi APK/PWA/Desktop, panduan Penjual & Pembeli, serta troubleshooting. | **SELESAI** |
 | **TASK-95** | Finalisasi Laporan IEEE (Bab 1–6), Validasi DoD, & Sprint Review | Dokumen IEEE SRS final ([`SRS_IEEE_830_WADIRA.md`](./SRS_IEEE_830_WADIRA.md)), Matriks DoD, dan rekap penyerahan/demo bersama Ibu Helwiyah telah disusun dan dipenuhi. | **SELESAI** |
+| **TASK-97** | Penyusunan Lampiran Laporan (`DOC-1`: Appendix D & Appendix E) | Disusun oleh Zaidan (`24-068`) menggantikan Tia (`24-138`) pada [`LAMPIRAN_D_E_CATATAN_SPRINT_UAT_TASK_97.md`](./LAMPIRAN_D_E_CATATAN_SPRINT_UAT_TASK_97.md) (Catatan Sprint 1–4, Log Retrospektif, Rekap Backlog, tautan Lembar UAT, foto warung, & slot video YouTube). | **SELESAI** |
 
 ---
 
