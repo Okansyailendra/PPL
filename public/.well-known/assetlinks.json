@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.vercel.wadira_warung.twa",
+        "sha256_cert_fingerprints": ["D7:0E:D8:56:A9:13:C7:CC:EC:95:E0:BA:A5:94:A0:36:7F:C0:F2:07:C4:DE:4A:D6:0E:85:FC:22:8F:D2:2F:9E"]
+      }
+    }]
