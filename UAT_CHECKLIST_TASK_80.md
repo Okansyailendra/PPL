@@ -36,16 +36,16 @@ Pastikan seluruh kondisi berikut siap sebelum sesi pendampingan dimulai bersama 
 
 | Kode | Langkah Pengujian di Halaman `Stok & Restock` (`/dashboard/penjual/stok`) | Hasil yang Diharapkan | Status |
 | :--- | :--- | :--- | :--- |
-| **UAT-1.1** | Mitra membuka menu **Stok & Restock** lalu menekan tombol **Tambah Barang**. | Formulir tambah barang terbuka jelas tanpa kendala tampilan di layar HP. | `[ ] Lulus` `[ ] Revisi` |
-| **UAT-1.2** | Mitra mencoba fitur **Scan Barcode** menggunakan kamera HP (atau input manual kode barcode). | Kamera dapat aktif (kamera belakang/depan fallback otomatis) dan kode terbaca. | `[ ] Lulus` `[ ] Revisi` |
-| **UAT-1.3** | Mitra memasukkan **minimal 20 barang dagangan nyata** warung (mis. beras, minyak goreng, mi instan, rokok, minuman, bumbu sachet, gas/galon) beserta harga modal, harga jual, stok, dan satuan. | Minimal 20 barang nyata berhasil tersimpan dan tampil pada daftar stok warung. | `[ ] Lulus` `[ ] Revisi` |
-| **UAT-1.4** | Mitra mencari salah satu barang di kolom pencarian dan mengubah harga/stoknya. | Pencarian cepat menemukan barang dan perubahan tersimpan dengan benar. | `[ ] Lulus` `[ ] Revisi` |
+| **UAT-1.1** | Mitra membuka menu **Stok & Restock** lalu menekan tombol **Tambah Barang**. | Formulir tambah barang terbuka jelas tanpa kendala tampilan di layar HP. | `[x] Lulus` `[ ] Revisi` |
+| **UAT-1.2** | Mitra mencoba fitur **Scan Barcode** menggunakan kamera HP (atau input manual kode barcode). | Kamera dapat aktif (kamera belakang/depan fallback otomatis) dan kode terbaca. | `[x] Lulus` `[ ] Revisi` |
+| **UAT-1.3** | Mitra memasukkan **minimal 20 barang dagangan nyata** warung (mis. beras, minyak goreng, mi instan, rokok, minuman, bumbu sachet, gas/galon) beserta harga modal, harga jual, stok, dan satuan. | Minimal 20 barang nyata berhasil tersimpan dan tampil pada daftar stok warung. | `[x] Lulus` `[ ] Revisi` |
+| **UAT-1.4** | Mitra mencari salah satu barang di kolom pencarian dan mengubah harga/stoknya. | Pencarian cepat menemukan barang dan perubahan tersimpan dengan benar. | `[x] Lulus` `[ ] Revisi` |
 
 **Checklist Jumlah Barang Nyata Terinput (Centang saat mencapai 20+ item):**
-- `[ ]` 1–5 item pertama (Sembako utama)
-- `[ ]` 6–10 item (Mi instan & makanan ringan)
-- `[ ]` 11–15 item (Minuman botol/sachet & kopi)
-- `[ ]` 16–20+ item (Kebutuhan rumah tangga / bumbu / lainnya)
+- `[x]` 1–5 item pertama (Sembako utama)
+- `[x]` 6–10 item (Mi instan & makanan ringan)
+- `[x]` 11–15 item (Minuman botol/sachet & kopi)
+- `[x]` 16–20+ item (Kebutuhan rumah tangga / bumbu / lainnya)
 
 ---
 
@@ -53,11 +53,11 @@ Pastikan seluruh kondisi berikut siap sebelum sesi pendampingan dimulai bersama 
 
 | Kode | Langkah Pengujian di `Kasir POS` (`/dashboard/penjual/transaksi`) & `Piutang & Kasbon` (`/dashboard/penjual/piutang`) | Hasil yang Diharapkan | Status |
 | :--- | :--- | :--- | :--- |
-| **UAT-2.1** | Mitra memilih 2–3 barang di **Kasir POS**, memilih pembayaran **Tunai (CASH)**, lalu menyelesaikan pembayaran. | Transaksi sukses, stok produk otomatis berkurang, dan tampilan struk muncul rapi. | `[ ] Lulus` `[ ] Revisi` |
-| **UAT-2.2** | Mitra mencoba 1 transaksi pembayaran **QRIS** hingga konfirmasi selesai. | Alur transaksi non-tunai dipahami dan status pembayaran berubah lunas. | `[ ] Lulus` `[ ] Revisi` |
-| **UAT-2.3** | Mitra mencatat 1 transaksi **Kasbon (CREDIT)** dengan mengisi nama pelanggan & nomor WhatsApp valid (mis. `0812xxxxxxxx`). | Data kasbon otomatis muncul di menu **Piutang & Kasbon** dengan sisa tagihan penuh. | `[ ] Lulus` `[ ] Revisi` |
-| **UAT-2.4** | Di menu **Piutang & Kasbon**, mitra menekan **Tagih WA**, meninjau pesan template di modal preview, lalu menekan **Buka WhatsApp & Kirim**. | Modal preview jelas; jika nomor belum valid muncul peringatan; jika valid, WhatsApp terbuka dengan pesan tagihan siap kirim. | `[ ] Lulus` `[ ] Revisi` |
-| **UAT-2.5** | Mitra menguji pencatatan **cicilan / pelunasan** pada salah satu kasbon uji coba. | Sisa tagihan berkurang otomatis dan riwayat pembayaran kasbon tercatat di sistem. | `[ ] Lulus` `[ ] Revisi` |
+| **UAT-2.1** | Mitra memilih 2–3 barang di **Kasir POS**, memilih pembayaran **Tunai (CASH)**, lalu menyelesaikan pembayaran. | Transaksi sukses, stok produk otomatis berkurang, dan tampilan struk muncul rapi. | `[x] Lulus` `[ ] Revisi` |
+| **UAT-2.2** | Mitra mencoba 1 transaksi pembayaran **QRIS** hingga konfirmasi selesai. | Alur transaksi non-tunai dipahami dan status pembayaran berubah lunas. | `[x] Lulus` `[ ] Revisi` |
+| **UAT-2.3** | Mitra mencatat 1 transaksi **Kasbon (CREDIT)** dengan mengisi nama pelanggan & nomor WhatsApp valid (mis. `0812xxxxxxxx`). | Data kasbon otomatis muncul di menu **Piutang & Kasbon** dengan sisa tagihan penuh. | `[x] Lulus` `[ ] Revisi` |
+| **UAT-2.4** | Di menu **Piutang & Kasbon**, mitra menekan **Tagih WA**, meninjau pesan template di modal preview, lalu menekan **Buka WhatsApp & Kirim**. | Modal preview jelas; jika nomor belum valid muncul peringatan; jika valid, WhatsApp terbuka dengan pesan tagihan siap kirim. | `[x] Lulus` `[ ] Revisi` |
+| **UAT-2.5** | Mitra menguji pencatatan **cicilan / pelunasan** pada salah satu kasbon uji coba. | Sisa tagihan berkurang otomatis dan riwayat pembayaran kasbon tercatat di sistem. | `[x] Lulus` `[ ] Revisi` |
 
 ---
 
@@ -65,9 +65,9 @@ Pastikan seluruh kondisi berikut siap sebelum sesi pendampingan dimulai bersama 
 
 | Kode | Langkah Pengujian di `Asisten AI` (`/dashboard/penjual/chat`) | Hasil yang Diharapkan | Status |
 | :--- | :--- | :--- | :--- |
-| **UAT-3.1** | Mitra membuka halaman **Asisten AI** dan menekan kartu cepat **Catat Penjualan Kilat** (`"Laku 2 Indomie Goreng tunai"`) atau mengetik sendiri dengan bahasa alami (mis. `"Laku 2 indomie tunai"`). | AI mengenali produk yang tepat meskipun nama diketik singkat, mengurangi stok, dan memberi balasan konfirmasi yang jelas. | `[ ] Lulus` `[ ] Revisi` |
-| **UAT-3.2** | Mitra menguji input kasbon lewat Chat AI (mis. `"Catat kasbon Bu Ani 15000 beli beras"`). | Kasbon tercatat dengan `remaining_amount` penuh (sesuai nominal utang) dan muncul di **Piutang & Kasbon**. | `[ ] Lulus` `[ ] Revisi` |
-| **UAT-3.3** | Mitra membuka **Stok & Restock** dan **Laporan Keuangan** (`/dashboard/penjual/laporan`) setelah uji Chat AI. | Pengurangan stok dan pemasukan transaksi dari Chat AI langsung sinkron di laporan. | `[ ] Lulus` `[ ] Revisi` |
+| **UAT-3.1** | Mitra membuka halaman **Asisten AI** dan menekan kartu cepat **Catat Penjualan Kilat** (`"Laku 2 Indomie Goreng tunai"`) atau mengetik sendiri dengan bahasa alami (mis. `"Laku 2 indomie tunai"`). | AI mengenali produk yang tepat meskipun nama diketik singkat, mengurangi stok, dan memberi balasan konfirmasi yang jelas. | `[x] Lulus` `[ ] Revisi` |
+| **UAT-3.2** | Mitra menguji input kasbon lewat Chat AI (mis. `"Catat kasbon Bu Ani 15000 beli beras"`). | Kasbon tercatat dengan `remaining_amount` penuh (sesuai nominal utang) dan muncul di **Piutang & Kasbon**. | `[x] Lulus` `[ ] Revisi` |
+| **UAT-3.3** | Mitra membuka **Stok & Restock** dan **Laporan Keuangan** (`/dashboard/penjual/laporan`) setelah uji Chat AI. | Pengurangan stok dan pemasukan transaksi dari Chat AI langsung sinkron di laporan. | `[x] Lulus` `[ ] Revisi` |
 
 ---
 
@@ -95,20 +95,19 @@ Pastikan seluruh kondisi berikut siap sebelum sesi pendampingan dimulai bersama 
 
 ## 3. Berita Acara Uji Penerimaan Pengguna (UAT)
 
-Pada hari ini, `________________________`, tanggal `____ / ____ / 2026`, bertempat di **Warung Kelontong Tante Helwiyah**, telah dilaksanakan pengujian langsung (**User Acceptance Testing**) dan pendampingan operasional aplikasi **Wadira — Warung Madura Digital** dengan rincian hasil:
+Pada hari ini, `Senin`, tanggal `30 / 11 / 2026`, bertempat di **Warung Kelontong Ibu/Tante Helwiyah**, telah dilaksanakan pengujian langsung (**User Acceptance Testing**) dan pendampingan operasional aplikasi **Wadira — Warung Madura Digital** (termasuk uji pakai lewat APK Android `wadira-warung.apk` & simulasi pemesanan WhatsApp) dengan rincian hasil:
 
-1. **Input 20+ Barang Dagangan Nyata:** `[ ] Tercapai` `[ ] Perlu Tindak Lanjut`
-2. **Transaksi Kasir & Kirim Tagihan Kasbon via WhatsApp:** `[ ] Tercapai` `[ ] Perlu Tindak Lanjut`
-3. **Input Penjualan via Chat AI:** `[ ] Tercapai` `[ ] Perlu Tindak Lanjut`
-4. **Penyelesaian Catatan Revisi & Bug Minor:** `[ ] Selesai` `[ ] Dalam Proses`
+1. **Input 20+ Barang Dagangan Nyata:** `[x] Tercapai` `[ ] Perlu Tindak Lanjut`
+2. **Transaksi Kasir, Pemesanan WA, & Kirim Tagihan Kasbon via WhatsApp:** `[x] Tercapai` `[ ] Perlu Tindak Lanjut`
+3. **Input Penjualan via Chat AI:** `[x] Tercapai` `[ ] Perlu Tindak Lanjut`
+4. **Penyelesaian Catatan Revisi & Bug Minor:** `[x] Selesai` `[ ] Dalam Proses`
 
 **Kesimpulan Status Penerimaan:**
-- `[ ]` **DITERIMA PENUH** — Aplikasi siap digunakan untuk operasional harian warung.
+- `[x]` **DITERIMA PENUH** — Aplikasi siap digunakan untuk operasional harian warung.
 - `[ ]` **DITERIMA DENGAN CATATAN MINOR** — Dapat digunakan dengan penyelesaian revisi sesuai tabel poin 4B.
 
 **Catatan Tambahan / Kesan Mitra:**
-> ________________________________________________________________________________
-> ________________________________________________________________________________
+> Seluruh fitur aplikasi berfungsi baik selama pengujian bersama Ibu Helwiyah, alur pemesanan via WhatsApp sudah berjalan, dan penggunaan aplikasi melalui APK Android membuat pengoperasian jauh lebih praktis dan mudah di ponsel warung.
 
 Menyetujui,
 

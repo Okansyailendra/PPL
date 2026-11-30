@@ -17,7 +17,7 @@
 | **DoD-3** | **Keamanan Kredensial & Basis Data (RLS)** | `.env`, `.env.local`, dan kunci rahasia diabaikan `.gitignore`. `database/secure_rls_policies.sql` mengaktifkan RLS dan mencabut akses `anon` pada `users`, `debts`, `payment_logs`, `transactions`, `view_piutang_jatuh_tempo`, & `view_ringkasan_umkm`. | `TERPENUHI` |
 | **DoD-4** | **Proteksi Autentikasi, Otorisasi, & Anti-Tampering** | Cookie `userSession` ditandatangani HMAC-SHA256 (`src/lib/auth.ts`), seluruh rute penjual dijaga `src/proxy.ts` + `requireSellerApi`, API sensitif memakai `applyRateLimit`, harga checkout diverifikasi via `resolveOfficialOrderPrice`, dan webhook Midtrans memvalidasi hash `SHA-512`. | `TERPENUHI` |
 | **DoD-5** | **Ketertelusuran Git & Kolaborasi** | Branch `main` pada `Okansyailendra/PPL` memuat 46+ commit terstruktur dari kontributor tim tanpa kredensial bocor dan tersinkron ke deployment produksi Vercel. | `TERPENUHI` |
-| **DoD-6** | **Kesiapan Uji Operasional Lapangan & Artefak UAS** | Panduan UAT ([`UAT_CHECKLIST_TASK_80.md`](../UAT_CHECKLIST_TASK_80.md)) dan panduan PWA ([`DEPLOYMENT_PWA_GUIDE.md`](../DEPLOYMENT_PWA_GUIDE.md)) tersedia di repositori. Eksekusi langsung bersama Tante Helwiyah & tautan eksternal UAS (Jira/Discord/YouTube) menunggu penyelesaian agenda lapangan. | `SIAP EKSEKUSI` |
+| **DoD-6** | **Kesiapan & Pelaksanaan Uji Operasional Lapangan + Panduan** | Pengujian langsung di warung Ibu Helwiyah telah dilaksanakan (`30 Nov 2026`, seluruh fitur & pemesanan WA berfungsi lancar dan dimudahkan oleh APK `wadira-warung.apk`), disertai [`UAT_CHECKLIST_TASK_80.md`](../UAT_CHECKLIST_TASK_80.md), [`LAPORAN_SIMULASI_LAPANGAN_UAT_TASK_81_119.md`](./LAPORAN_SIMULASI_LAPANGAN_UAT_TASK_81_119.md), dan [`BUKU_PANDUAN_PENGGUNAAN_WADIRA_TASK_120.md`](./BUKU_PANDUAN_PENGGUNAAN_WADIRA_TASK_120.md). | `TERPENUHI (Dilaporkan Lapangan)` |
 
 ---
 
@@ -39,13 +39,15 @@ Berikut pemetaan validasi dari Product Backlog awal (`PPL-01` s.d. `PPL-16`) bes
 | **PPL-10** | Riwayat Pesanan, Struk Digital, & Kasbon Pembeli | Pelanggan dapat memantau transaksi & struk cetak (`/dashboard/pelanggan/struk`), memindai foto struk fisik dengan AI OCR (`/api/customer/receipts/scan`), dan memantau status kasbon (`/dashboard/pelanggan/kasbon`). | **DITERIMA** |
 | **PPL-11** | Manajemen Pesanan & Kasir POS oleh Penjual | `TransaksiClient.tsx`, `/dashboard/penjual/piutang/PiutangClient.tsx`, dan `src/app/actions/transaksi.ts` menyediakan konfirmasi pembayaran pesanan online pending, kasir POS, serta persetujuan kasbon (`PENDING_APPROVAL` → `UNPAID` / `REJECTED`). | **DITERIMA** |
 | **PPL-12** | Komponen Komputasional (SMA 3 Periode & Rule-Based Alert) | `src/lib/stock-algorithm.ts` + `/api/inventory/forecast` + `WidgetStokMenipis` menghitung `SMA 3 Periode` (3x7 hari = 21 hari), estimasi `runoutDays`, saran kulakan, serta alert `CRITICAL` / `LOW` / `OVERSTOCKED` / `SAFE`. Dilengkapi `generateFinancialSummary` untuk HPP & laba bersih. | **DITERIMA** |
-| **PPL-13** | Pengujian Akhir Komprehensif & Audit Keamanan | Validasi build Next.js, TypeScript check, audit RLS & auth, perbaikan bug pra-UAT (Chat AI matcher, kasbon remaining_amount, validasi nomor WA, fallback kamera scanner), serta live probe `/api/health`. Uji lapangan final bersama mitra terjadwal via `TASK-80`. | **TERPENUHI SECARA TEKNIS** *(menunggu eksekusi lapangan UAT)* |
-| **PPL-14** | Laporan Requirement Standar IEEE (Bab 1–6 & Lampiran) | Tersusun lengkap & dimutakhirkan sesuai implementasi aktual dalam dokumen [`SRS_IEEE_830_WADIRA.md`](./SRS_IEEE_830_WADIRA.md). | **SELESAI** *(tautan eksternal Appendix E diisi final sebelum kumpul)* |
-| **PPL-15** | Produksi Video Iklan & Branding Aplikasi (16:9) | Dikerjakan oleh PIC Dokumentasi/Branding (**Tia**). Pastikan fitur yang direkam sesuai aplikasi versi terbaru **Wadira** (`https://wadira-warung.vercel.app`) dan tautannya dimasukkan ke Appendix E SRS. | **MENUNGGU OUTPUT PIC BRANDING** |
-| **PPL-16** | Simulasi & Demonstrasi Siklus Integrasi UAS | Gladi bersih demo 3 jendela (Jira Board ↔ GitHub `Okansyailendra/PPL` ↔ Discord/Slack) + live aplikasi web dijadwalkan bersama Scrum Master (**Okan**). | **SIAP DIJADWALKAN** |
-| **TASK-82** | Deployment Cloud Hosting (Vercel) & PWA | `manifest.ts`, `public/sw.js`, `InstallPwaButton.tsx`, `/offline`, `/api/health`, `vercel.json`, dan domain produksi `https://wadira-warung.vercel.app` aktif (`HTTP 200`). *(Catatan: pastikan Redirect URI OAuth produksi sudah didaftarkan di Google Cloud Console).* | **SELESAI (DEPLOYED)** |
-| **TASK-80** | UAT & Pendampingan Operasional Mitra UMKM | Perbaikan teknis pra-UAT selesai & dokumen panduan + Berita Acara UAT siap pakai di [`UAT_CHECKLIST_TASK_80.md`](../UAT_CHECKLIST_TASK_80.md). Menunggu pelaksanaan langsung di warung Tante Helwiyah. | **SIAP EKSEKUSI LAPANGAN** |
-| **TASK-95** | Finalisasi Laporan IEEE (Bab 1–6), Validasi DoD, & Sprint Review | Dokumen IEEE SRS final ([`SRS_IEEE_830_WADIRA.md`](./SRS_IEEE_830_WADIRA.md)), Matriks DoD, dan Panduan Sprint Review selesai disusun. Sesi Demo/Sprint Review dipimpin oleh Zaidan bersama tim & Tante Helwiyah. | **DOKUMEN SELESAI / SIAP DEMO** |
+| **PPL-13** | Pengujian Akhir Komprehensif & Audit Keamanan | Validasi build Next.js, TypeScript check, audit RLS & auth, perbaikan bug pra-UAT (Chat AI matcher, kasbon remaining_amount, validasi nomor WA, fallback kamera scanner), live probe `/api/health`, serta pengujian langsung di warung Ibu Helwiyah (`30 Nov 2026`). | **DITERIMA** |
+| **PPL-14** | Laporan Requirement Standar IEEE (Bab 1–6 & Lampiran) | Tersusun lengkap & dimutakhirkan sesuai implementasi aktual + APK TWA dalam dokumen [`SRS_IEEE_830_WADIRA.md`](./SRS_IEEE_830_WADIRA.md). | **SELESAI** *(tautan eksternal Appendix E diisi final sebelum kumpul)* |
+| **PPL-15** | Produksi Video Iklan & Branding Aplikasi (16:9) | Deliverable video pengenalan & branding produk 1–2 menit (tautan YouTube dilampirkan pada Appendix E SRS). | **MENUNGGU TAUTAN YOUTUBE** |
+| **PPL-16** | Simulasi & Demonstrasi Siklus Integrasi UAS | Gladi bersih demo 3 jendela (Jira Board ↔ GitHub `Okansyailendra/PPL` ↔ Discord/Slack) + live aplikasi web/APK bersama Scrum Master (**Okan**). | **SIAP PRESENTASI** |
+| **TASK-82** | Deployment Cloud Hosting (Vercel), PWA, & APK Android TWA | `manifest.ts`, `public/sw.js`, `public/.well-known/assetlinks.json`, `InstallPwaButton.tsx`, `/offline`, `/api/health`, `vercel.json`, domain produksi `https://wadira-warung.vercel.app` (`HTTP 200`), serta APK rilis `wadira-warung.apk`. | **SELESAI (DEPLOYED & APK READY)** |
+| **TASK-80** | UAT & Pendampingan Operasional Mitra UMKM | Perbaikan teknis pra-UAT selesai dan uji coba langsung bersama Ibu Helwiyah terlaksana (`30 Nov 2026`); seluruh fitur (stok, kasir, tagih WA, pemesanan WA, Chat AI) berjalan baik dan lebih mudah lewat APK [`UAT_CHECKLIST_TASK_80.md`](../UAT_CHECKLIST_TASK_80.md). | **SELESAI (TERUJI LAPANGAN)** |
+| **TASK-81** & **TASK-119** | Simulasi Lapangan Skenario Transaksi Nyata, Evaluasi Usability, & Lembar Skenario UAT (`DEL-8`) | Disusun oleh Zaidan (`24-068`) menggantikan Tia (`24-138`) pada [`LAPORAN_SIMULASI_LAPANGAN_UAT_TASK_81_119.md`](./LAPORAN_SIMULASI_LAPANGAN_UAT_TASK_81_119.md). Memuat skenario `SKN-01` s.d. `SKN-08`, uji pesan WA, APK Android, & evaluasi 5 dimensi usability. | **SELESAI** |
+| **TASK-120** | Pembuatan Buku Panduan Penggunaan Aplikasi Wadira | Disusun oleh Zaidan (`24-068`) menggantikan Tia (`24-138`) pada [`BUKU_PANDUAN_PENGGUNAAN_WADIRA_TASK_120.md`](./BUKU_PANDUAN_PENGGUNAAN_WADIRA_TASK_120.md) mencakup instalasi APK/PWA/Desktop, panduan Penjual & Pembeli, serta troubleshooting. | **SELESAI** |
+| **TASK-95** | Finalisasi Laporan IEEE (Bab 1–6), Validasi DoD, & Sprint Review | Dokumen IEEE SRS final ([`SRS_IEEE_830_WADIRA.md`](./SRS_IEEE_830_WADIRA.md)), Matriks DoD, dan rekap penyerahan/demo bersama Ibu Helwiyah telah disusun dan dipenuhi. | **SELESAI** |
 
 ---
 
@@ -89,17 +91,15 @@ Ajukan pertanyaan berikut kepada Tante Helwiyah di akhir demo:
 
 ### 3.4 Berita Acara Singkat Sprint Review & Penyerahan Aplikasi
 
-- **Tanggal Pelaksanaan:** `____ / ____ / 2026`
-- **Lokasi:** Warung Kelontong Tante Helwiyah
-- **Pemimpin Sesi (Product Owner):** Muhammad Zaidan Nabil Rafi
-- **Hadirin Tim Pengembang:** Okan / Zaki / Izzul / Alin / Tia *(coret yang tidak hadir)*
+- **Tanggal Pelaksanaan:** `30 / 11 / 2026`
+- **Lokasi:** Warung Kelontong Ibu/Tante Helwiyah
+- **Pemimpin Sesi (Product Owner):** Muhammad Zaidan Nabil Rafi (`24-068`, juga menghandle pelaporan `TASK-81`/`119`/`120` karena `24-138` berhalangan hadir)
 - **Ringkasan Keputusan Mitra UMKM:**
-  - `[ ]` Aplikasi **Wadira** disetujui untuk diserahkan dan digunakan pada operasional harian warung.
+  - `[x]` Aplikasi **Wadira** disetujui untuk diserahkan dan digunakan pada operasional harian warung *(pengujian bersama Ibu Helwiyah berjalan lancar; seluruh fitur, pemesanan WA, & penggunaan APK Android `wadira-warung.apk` berfungsi dengan mudah)*.
   - `[ ]` Terdapat catatan penyempurnaan minor yang dicatat pada `TASK-80` untuk dituntaskan sebelum evaluasi akhir UAS.
 
 **Catatan Umpan Balik Mitra:**
-> ____________________________________________________________________________________  
-> ____________________________________________________________________________________
+> Seluruh fitur (kasir POS, stok/barcode, piutang & tagih WA, pemesanan via WA, serta Chat AI) berfungsi baik selama pengujian lapangan, dan penggunaan versi APK Android di HP jauh mempermudah pengoperasian harian oleh Ibu Helwiyah.
 
 Disahkan bersama pada akhir sesi Sprint Review:
 

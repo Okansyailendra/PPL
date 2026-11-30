@@ -12,10 +12,12 @@ Platform kasir POS, manajemen inventaris, pembukuan laba bersih, buku piutang/ka
 
 | Dokumen | Deskripsi | Lokasi |
 |---|---|---|
-| **SRS Standar IEEE 830 (Bab 1–6 & Lampiran)** | Spesifikasi kebutuhan fungsional, antarmuka, non-fungsional, skema database, & rekap Scrum | [`docs/SRS_IEEE_830_WADIRA.md`](./docs/SRS_IEEE_830_WADIRA.md) |
-| **Validasi Final DoD & Panduan Sprint Review** | Matriks ketercapaian Acceptance Criteria (`PPL-01` s.d. `PPL-16`, `TASK-82/80/95`) & skrip demo penyerahan | [`docs/VALIDASI_DOD_SPRINT_REVIEW.md`](./docs/VALIDASI_DOD_SPRINT_REVIEW.md) |
-| **Checklist & Berita Acara UAT Mitra** | Skenario pengujian lapangan 20+ produk, kasir/WA kasbon, Chat AI, dan lembar tanda tangan mitra | [`UAT_CHECKLIST_TASK_80.md`](./UAT_CHECKLIST_TASK_80.md) |
-| **Panduan Deployment & Pemasangan PWA** | Konfigurasi environment Vercel, Google OAuth, Midtrans Sandbox, dan instalasi PWA | [`DEPLOYMENT_PWA_GUIDE.md`](./DEPLOYMENT_PWA_GUIDE.md) |
+| **SRS Standar IEEE 830 (Bab 1–6 & Lampiran)** | Spesifikasi kebutuhan fungsional, antarmuka, non-fungsional, skema database, & rekap Scrum (`TASK-95`) | [`docs/SRS_IEEE_830_WADIRA.md`](./docs/SRS_IEEE_830_WADIRA.md) |
+| **Validasi Final DoD & Panduan Sprint Review** | Matriks ketercapaian Acceptance Criteria (`PPL-01` s.d. `PPL-16`, `TASK-82/80/81/95/119/120`) & berita acara | [`docs/VALIDASI_DOD_SPRINT_REVIEW.md`](./docs/VALIDASI_DOD_SPRINT_REVIEW.md) |
+| **Laporan Simulasi Lapangan & Skenario UAT (`DEL-8`)** | Lembar skenario uji coba pembeli datang & pesan WA + evaluasi usability mitra (`TASK-81` & `TASK-119`) | [`docs/LAPORAN_SIMULASI_LAPANGAN_UAT_TASK_81_119.md`](./docs/LAPORAN_SIMULASI_LAPANGAN_UAT_TASK_81_119.md) |
+| **Buku Panduan Penggunaan Aplikasi** | Panduan langkah demi langkah pasang APK/PWA, penggunaan portal Penjual & Pelanggan (`TASK-120`) | [`docs/BUKU_PANDUAN_PENGGUNAAN_WADIRA_TASK_120.md`](./docs/BUKU_PANDUAN_PENGGUNAAN_WADIRA_TASK_120.md) |
+| **Checklist & Berita Acara UAT Mitra** | Skenario pengujian lapangan 20+ produk, kasir/WA kasbon, Chat AI, dan pengesahan mitra (`TASK-80`) | [`UAT_CHECKLIST_TASK_80.md`](./UAT_CHECKLIST_TASK_80.md) |
+| **Panduan Deployment & Pemasangan PWA** | Konfigurasi environment Vercel, Google OAuth, Midtrans Sandbox, dan instalasi PWA (`TASK-82`) | [`DEPLOYMENT_PWA_GUIDE.md`](./DEPLOYMENT_PWA_GUIDE.md) |
 
 ---
 
@@ -41,7 +43,7 @@ Platform kasir POS, manajemen inventaris, pembukuan laba bersih, buku piutang/ka
 - **Database & Keamanan:** Supabase PostgreSQL + Row Level Security (`database/warungppl_supabase.sql` & `database/secure_rls_policies.sql`)
 - **Autentikasi:** Google OAuth 2.0 + Signed Cookie (`HMAC-SHA256`) & RBAC (`penjual` / `pelanggan`)
 - **AI, Payment, & Scanner:** `@google/generative-ai`, `midtrans-client` Core API Sandbox, `@zxing/library`
-- **PWA & Hosting:** Web App Manifest (`/manifest.webmanifest`), Service Worker (`/sw.js`), Vercel
+- **PWA, Android APK, & Hosting:** Web App Manifest (`/manifest.webmanifest`), Service Worker (`/sw.js`), Digital Asset Links (`/.well-known/assetlinks.json`), Android TWA APK (`app.vercel.wadira_warung.twa`), Vercel
 
 ---
 
@@ -71,4 +73,4 @@ Platform kasir POS, manajemen inventaris, pembukuan laba bersih, buku piutang/ka
 3. **Ainur Raftuzzaki** — Backend Developer & Algorithm Specialist
 4. **Izzul** — Frontend Developer
 5. **Alin** — UI/UX Designer & Frontend Support
-6. **Tia** — QA / Tester & Dokumentasi / Branding
+6. **Nur Atiya Sukmawati / Tia (`24-138`)** — QA / Tester & Dokumentasi / Branding *(tugas `TASK-81`/`119`/`120` di-handle oleh Muhammad Zaidan Nabil Rafi saat berhalangan hadir)*

@@ -18,7 +18,7 @@
 | 3 | **Ainur Raftuzzaki** | **Backend Developer** | **API & Algorithm Specialist** | `AinurRaftuzzaki` (AI Parser, Analitik Finansial, Forecasting) |
 | 4 | **Izzul** | **Frontend Developer** | **Client-Side Integrator** | Implementasi antarmuka etalase, keranjang, & alur checkout |
 | 5 | **Alin** | **UI/UX Designer** | **Frontend Support** | Design System, antarmuka dashboard penjual, & struktur katalog |
-| 6 | **Tia** | **QA / Tester** | **Dokumentasi & Branding** | Pengujian fungsionalitas DoD, lampiran laporan, & video branding |
+| 6 | **Nur Atiya Sukmawati / Tia** (`24-138`) | **QA / Tester** | **Dokumentasi & Branding** | Pengujian fungsionalitas DoD, lampiran laporan, & video branding *(pelaksanaan lapangan `TASK-81`/`119`/`120` dibantu penuh oleh Zaidan karena berhalangan hadir)* |
 
 ---
 
@@ -28,6 +28,7 @@
 |---|---|---|---|
 | **1.0** | 25 Oktober 2026 (Pekan 9) | Draf awal SRS IEEE pada folder riset `markdown/SRS_IEEE_REQUIREMENTS.md` dengan cakupan umum e-commerce + RajaOngkir (`REQ-01` s.d. `REQ-14`). | Muhammad Zaidan Nabil Rafi (PO) |
 | **2.0 (Final)** | 29 November 2026 (Sprint 4) | Finalisasi menyeluruh Bab 1–6 & Lampiran agar selaras 100% dengan arsitektur dan implementasi produksi **Wadira** (`Next.js 16.4.6`, `Supabase Cloud`, `Google OAuth 2.0`, `Midtrans Core API Sandbox`, `Gemini AI Copilot & OCR`, `ZXing Barcode`, `Kasbon Approval + WhatsApp`, `SMA 3 Periode + Analitik Laba Bersih`, `PWA`, & `Vercel`), serta penyesuaian pengantaran lokal warung (menggantikan API ekspedisi antarkota RajaOngkir). | Muhammad Zaidan Nabil Rafi (PO) |
+| **2.1 (Pasca-UAT & APK)** | 30 November 2026 (Sprint 4) | Penambahan dukungan APK Android TWA (`app.vercel.wadira_warung.twa` + `public/.well-known/assetlinks.json`), pencatatan hasil uji coba lapangan bersama Ibu Helwiyah (`TASK-80`, `TASK-81`, `TASK-119`), dan integrasi tautan Buku Panduan Penggunaan (`TASK-120`). | Muhammad Zaidan Nabil Rafi (PO) |
 
 ---
 
@@ -300,33 +301,35 @@ Berdasarkan `database/warungppl_supabase.sql`, skema PostgreSQL terdiri atas **6
 
 ### Appendix C: Dokumen Terkait di Repositori
 - Panduan & Checklist UAT Mitra (`TASK-80`): [`UAT_CHECKLIST_TASK_80.md`](../UAT_CHECKLIST_TASK_80.md)
+- Skenario Uji & Laporan Simulasi Lapangan (`TASK-81` & `TASK-119`): [`LAPORAN_SIMULASI_LAPANGAN_UAT_TASK_81_119.md`](./LAPORAN_SIMULASI_LAPANGAN_UAT_TASK_81_119.md)
+- Buku Panduan Penggunaan Aplikasi (`TASK-120`): [`BUKU_PANDUAN_PENGGUNAAN_WADIRA_TASK_120.md`](./BUKU_PANDUAN_PENGGUNAAN_WADIRA_TASK_120.md)
 - Panduan Cloud Hosting Vercel & PWA (`TASK-82`): [`DEPLOYMENT_PWA_GUIDE.md`](../DEPLOYMENT_PWA_GUIDE.md)
 - Matriks Validasi DoD & Panduan Sprint Review (`TASK-95`): [`VALIDASI_DOD_SPRINT_REVIEW.md`](./VALIDASI_DOD_SPRINT_REVIEW.md)
 
 ### Appendix D: Rekap Manajemen Proyek Agile (Sprint 1 s.d. Sprint 4)
 
-1. **Distribusi Kontribusi Repositori Git (`Okansyailendra/PPL`, 46+ Commit per 29 Nov 2026):**
-   - `Okansyailendra` (Okan): 32 commit (integrasi Midtrans, alur pembayaran, OAuth callback, pembersihan UI, autentikasi, manajemen PR/merge).
-   - `AinurRaftuzzaki` (Zaki): 10 commit (keamanan RLS, `bcrypt`, webhook SHA-512, rate limiter, parser transaksi AI, engine analitik finansial, algoritma stok SMA, scan struk).
-   - `zaidan` (Zaidan): 4 commit (PWA manifest & service worker, konfigurasi deployment Vercel `TASK-82`, perbaikan login Google-only, hardening UAT & checklist `TASK-80`, finalisasi SRS IEEE & DoD `TASK-95`).
-   - Kontribusi UI/UX, pengujian QA, video branding, serta pemecahan tiket Jira oleh seluruh anggota (`Izzul`, `Alin`, `Tia`) tercatat terstruktur pada papan Jira (`KELOMPOK_IDAN`) dan rancangan desain Figma/modul UI terkait.
+1. **Distribusi Kontribusi Repositori Git (`Okansyailendra/PPL`, 47+ Commit per 30 Nov 2026):**
+   - `Okansyailendra` (Okan Wahyudi): 32 commit (integrasi Midtrans, alur pembayaran, OAuth callback, pembersihan UI, autentikasi, manajemen PR/merge).
+   - `AinurRaftuzzaki` (Ainur Raftuzzaki): 10 commit (keamanan RLS, `bcrypt`, webhook SHA-512, rate limiter, parser transaksi AI, engine analitik finansial, algoritma stok SMA, scan struk).
+   - `zaidan` (Muhammad Zaidan Nabil Rafi): 6+ commit (PWA manifest & service worker, konfigurasi deployment Vercel `TASK-82`, perbaikan login Google-only, hardening UAT & checklist `TASK-80`, finalisasi SRS IEEE & DoD `TASK-95`, Digital Asset Links APK TWA, serta penyelesaian laporan lapangan `TASK-81`/`119` & buku panduan `TASK-120` menggantikan `24-138`).
+   - Kontribusi UI/UX (`Izzul`, `Alin`) serta perencanaan QA & dokumentasi (`Nur Atiya Sukmawati / Tia`) tercatat terstruktur pada papan Jira (`KELOMPOK_IDAN`) dan komponen desain antarmuka terkait.
 
 2. **Rekap Rencana vs Realisasi per Sprint:**
 
 | Sprint | Fokus & Tujuan Sprint | Artefak / Fitur Utama Terealisasi | Status Implementasi Kode |
 |---|---|---|---|
 | **Sprint 1** | Fondasi Sistem, Database Cloud, Auth, Katalog, & Dashboard | Skema PostgreSQL + RLS Supabase, Google OAuth + HMAC cookie, etalase pelanggan, CRUD produk & kategori penjual | Selesai & aktif di produksi |
-| **Sprint 2** | Alur Checkout, POS Kasir, Buku Piutang & Penagihan WA | Kasir POS (`CASH`/`QRIS`/`CREDIT`), checkout *pickup/delivery*, approval kasbon, pencatatan cicilan, generator pesan `wa.me` | Selesai & aktif di produksi |
+| **Sprint 2** | Alur Checkout, POS Kasir, Buku Piutang & Penagihan WA | Kasir POS (`CASH`/`QRIS`/`CREDIT`), checkout *pickup/delivery*, approval kasbon, pencatatan cicilan, generator pesan `wa.me` & kirim pesanan WhatsApp | Selesai & aktif di produksi |
 | **Sprint 3** | Payment Gateway Midtrans, Struk Termal, & AI Ekosistem | Midtrans Core API Sandbox (`QRIS`, `BCA/BNI/BRI VA`) + webhook SHA-512, `PrintableReceiptPortal`, Gemini AI Chat + Parser Teks POS + Scan Struk Pelanggan | Selesai & aktif di produksi |
-| **Sprint 4** | Komponen Komputasional, PWA Deployment, UAT, & Finalisasi IEEE (`TASK-128`) | Engine SMA 3 Periode + Rule-Based Alert (`/api/inventory/forecast`), Laporan Laba Bersih (`/api/reports/financial-summary`), Barcode Scanner ZXing, PWA & Vercel Deploy (`TASK-82`), Hardening UAT (`TASK-80`), Finalisasi SRS IEEE & DoD (`TASK-95`) | Kode & deploy selesai; menunggu tanda tangan UAT/Demo lapangan bersama mitra |
+| **Sprint 4** | Komponen Komputasional, PWA/APK Deployment, UAT, & Finalisasi IEEE (`TASK-128`) | Engine SMA 3 Periode + Rule-Based Alert (`/api/inventory/forecast`), Laporan Laba Bersih (`/api/reports/financial-summary`), Barcode Scanner ZXing, PWA & Vercel Deploy (`TASK-82`), APK TWA Android (`app.vercel.wadira_warung.twa` + `assetlinks.json`), Uji Lapangan & Usability bersama Ibu Helwiyah (`TASK-80`, `TASK-81`, `TASK-119`), Buku Panduan (`TASK-120`), & Finalisasi SRS IEEE / DoD (`TASK-95`) | Selesai, terdeploy, & teruji di warung mitra (`30 Nov 2026`) |
 
 ### Appendix E: Daftar Tautan Artefak Proyek
 
 | No | Artefak Proyek | Keterangan | Tautan / Lokasi |
 |---|---|---|---|
 | 1 | **Repositori Kode** | GitHub Repository resmi tim dengan riwayat commit terstruktur | `https://github.com/Okansyailendra/PPL` |
-| 2 | **Board Agile (Jira)** | Project `KELOMPOK_IDAN` (`Epic TASK-128`, `TASK-82`, `TASK-80`, `TASK-95`, dst.) | `[Isi URL Jira KELOMPOK_IDAN sebelum pengumpulan]` |
+| 2 | **Board Agile (Jira)** | Project `KELOMPOK_IDAN` (`Epic TASK-128`, `TASK-82`, `TASK-80`, `TASK-81`, `TASK-95`, `TASK-119`, `TASK-120`) | `[Isi URL Jira KELOMPOK_IDAN sebelum pengumpulan]` |
 | 3 | **Workspace Komunikasi** | Server Discord/Slack tim (kanal `#diskusi`, `#github-notif`, `#board-notif`) | `[Isi tautan undangan Discord/Slack tim]` |
-| 4 | **Dokumentasi Teknis & UAT** | SRS IEEE Bab 1–6, Matriks DoD, Checklist UAT, & Panduan PWA di folder repo | `docs/SRS_IEEE_830_WADIRA.md`, `docs/VALIDASI_DOD_SPRINT_REVIEW.md`, `UAT_CHECKLIST_TASK_80.md`, `DEPLOYMENT_PWA_GUIDE.md` |
-| 5 | **Aplikasi Web Live (PWA)** | Deployment produksi di cloud Vercel | `https://wadira-warung.vercel.app` |
-| 6 | **Video Iklan / Branding** | Video pengenalan & branding produk 1–2 menit (YouTube Public/Unlisted) | `[Isi URL YouTube Video Branding tim (PIC: Tia)]` |
+| 4 | **Dokumentasi Teknis, Panduan, & UAT** | SRS IEEE Bab 1–6, Matriks DoD, Laporan Lapangan `DEL-8`, Buku Panduan, Checklist UAT, & Panduan PWA | `docs/SRS_IEEE_830_WADIRA.md`, `docs/VALIDASI_DOD_SPRINT_REVIEW.md`, `docs/LAPORAN_SIMULASI_LAPANGAN_UAT_TASK_81_119.md`, `docs/BUKU_PANDUAN_PENGGUNAAN_WADIRA_TASK_120.md`, `UAT_CHECKLIST_TASK_80.md`, `DEPLOYMENT_PWA_GUIDE.md` |
+| 5 | **Aplikasi Web Live (PWA) & APK** | Deployment produksi di cloud Vercel & paket Android TWA (`wadira-warung.apk`) | `https://wadira-warung.vercel.app` |
+| 6 | **Video Iklan / Branding** | Video pengenalan & branding produk 1–2 menit (YouTube Public/Unlisted) | `[Isi URL YouTube Video Branding tim]` |
