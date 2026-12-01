@@ -58,7 +58,38 @@ Evaluasi ketergunaan merujuk pada 5 dimensi usability Nielsen berdasarkan hasil 
 
 ---
 
-## Bagian 3 — Lembar Pengesahan Pelaporan (`TASK-81` / `DEL-8`)
+## Bagian 3 — Pengujian Beban, Ketahanan, & Keamanan API via Apache JMeter (`1.000` Sampel)
+
+Selain uji lapangan langsung bersama mitra, dilakukan pengujian teknis otomatis skala **1.000 sampel HTTP** menggunakan **Apache JMeter `5.6.3`** (`Wadira_Sprint4_Full_TestPlan.jmx`) terhadap deployment produksi `https://wadira-warung.vercel.app` pada **1 Desember 2026** (`13:34:45 – 13:35:54` WIB, durasi `69` detik, komposisi: `TG-01` `160` + `TG-02` `80` + `TG-03` `40` + `TG-05` `720` pada beban puncak `40` *concurrent virtual users*; sementara `TG-04` ber-auth dilewati demi keamanan kredensial).
+
+### 3.1 Ringkasan Hasil Uji Beban & Reliabilitas Global
+
+| Metrik Pengujian | Hasil Aktual (`1.000` Sampel) | Status & Interpretasi |
+|---|---|---|
+| **Total Sampel & Error Rate** | `1.000` permintaan (`1.000` lulus, **`0` gagal / `0,00%` error**) | **Lulus Penuh** (tanpa HTTP 5xx, timeout, maupun kegagalan asersi) |
+| **Throughput** | Rata-rata **`14,46 req/detik`** (puncak **`28,2 req/detik`** di `TG-05`) | Stabil pada serverless Vercel + Supabase |
+| **Waktu Respon (*Mean / Median*)** | Rata-rata **`670,6 ms`** \| Median (`P50`) **`555,5 ms`** | Baik (dipengaruhi latensi kueri DB cloud) |
+| **Persentil (`P90 / P95 / P99`) & Rentang** | `P90`: **`1.327,9 ms`** \| `P95`: **`1.445,9 ms`** \| `P99`: **`1.946,7 ms`** (`36 – 2.363 ms`) | `95,7%` sampel selesai `<= 1.500 ms` |
+| **Distribusi Kecepatan & Jaringan** | `<= 500 ms`: `39,4%` (`394`), `501–1.500 ms`: `56,3%` (`563`), `> 1.500 ms`: `4,3%` (`43`) \| TCP/TLS avg `11,4 ms` \| Total data `18,01 MB` | Koneksi edge sangat cepat & efisien |
+
+### 3.2 Rekap Performa per Thread Group (`APDEX T = 500 ms`, `T_tol = 1.500 ms`)
+
+| Kelompok Uji (Thread Group) | Sampel | Error | Mean | `P50` | `P90` | `P95` | Max | APDEX |
+|---|---|---|---|---|---|---|---|---|
+| **`TG-01` Publik UI, Login, PWA & APK TWA** | `160` | `0%` | `269,8 ms` | `88 ms` | `821 ms` | `1.061 ms` | `1.871 ms` | **`0,912`** *(Excellent)* |
+| **`TG-02` Katalog Dinamis, CSV Search, & Anti-Leak** | `80` | `0%` | `1.073,4 ms` | `1.052 ms` | `1.859 ms` | `1.990 ms` | `2.363 ms` | **`0,500`** *(Bottleneck DB)* |
+| **`TG-03` Keamanan RBAC, Redirect, & Webhook** | `40` | `0%` | `331,8 ms` | `306 ms` | `448 ms` | `594 ms` | `729 ms` | **`0,950`** *(Excellent)* |
+| **`TG-05` Load Concurrency 40 Users (6 Loops)** | `720` | `0%` | `733,7 ms` | `602 ms` | `1.326 ms` | `1.387 ms` | `2.018 ms` | **`0,627`** *(Stabil 0% Error)* |
+
+### 3.3 Temuan Teknis, Akar Masalah Latensi, & Rekomendasi
+1. **Aset PWA, APK TWA, & Etalase SSR Sangat Cepat:** Endpoint edge/statis merespon sangat responsif (`/.well-known/assetlinks.json` rata-rata `73,9 ms`, `/offline` `87,1 ms`, `/sw.js` `92,5 ms`, `/manifest.webmanifest` `102,2 ms`, `/login` `135,4 ms`), dan halaman etalase `/dashboard/pelanggan` mampu melayani `240` permintaan paralel 40 user dengan rata-rata **`386,8 ms`** (`P95 653,9 ms`, max `1.091 ms`).
+2. **Keamanan RBAC & Anti-Tampering Terbukti Solid (`40/40`):** Rute `/register` dan `/dashboard/penjual` mengembalikan `HTTP 307` redirect ke `/login`, seluruh 15 endpoint sensitif tanpa sesi + simulasi signature Midtrans palsu (`POST /api/payment/notification`) menolak konsisten dengan `HTTP 401`, serta `60` sampel pengecekan katalog tervalidasi **tidak pernah membocorkan kolom `cost_price`**.
+3. **Akar Masalah Latensi DB & Rekomendasi Optimasi:** Sepuluh sampel terlambat (`1.947 – 2.363 ms`) berada pada `GET /api/catalog`, sedangkan `GET /api/health` yang hanya menarik 1 baris `select('id').limit(1)` berlatensi min `507 ms` (rata-rata `721,5 ms`). Ini menunjukkan biaya *round-trip* Serverless Vercel ↔ Supabase Cloud berkisar ~`300–550 ms` per kueri, dan `src/app/api/catalog/route.ts` menjalankan 2 kueri (`products` & `categories`) secara berurutan memakai `select('*')`. Untuk skala warung kelontong saat ini kapasitas sudah teruji stabil (`0%` error), namun bila trafik tumbuh disarankan: (a) memparalelkan kueri via `Promise.all` dengan kolom publik spesifik, dan (b) menambahkan caching HTTP pendek (`s-maxage=15`) serta filter di tingkat SQL.
+4. **Berkas Detail & Dashboard Interaktif:** Seluruh laporan review dan hasil JMeter tersimpan pada `jmeter/REVIEW_HASIL_JMETER_1000_SAMPEL.md` dan `jmeter/hasil-1000/html-report/index.html`.
+
+---
+
+## Bagian 4 — Lembar Pengesahan Pelaporan (`TASK-81` / `DEL-8`)
 
 | Peran | Nama | NIM / Identitas | Keterangan | Tanda Tangan |
 |---|---|---|---|---|

@@ -333,10 +333,23 @@ Berdasarkan `next.config.mjs`, `src/app/manifest.ts`, `public/sw.js`, dan `publi
 
 ## Bab 5. Kebutuhan Non-Fungsional, Aturan Bisnis, & Model Basis Data
 
-### 5.1 Kebutuhan Performa & Ketahanan Layanan (`NFR-01` s.d. `NFR-03`)
+### 5.1 Kebutuhan Performa, Ketahanan, & Hasil Uji Beban JMeter (`NFR-01` s.d. `NFR-03`)
 - **`NFR-01` (Batas Durasi & Caching Cerdas):** Fungsi API Vercel dikonfigurasi dengan batas `maxDuration: 30` detik (`vercel.json`). Service Worker (`sw.js`) melayani aset statis dari cache lokal sementara permintaan API dan navigasi tetap memprioritaskan data jaringan terbaru.
 - **`NFR-02` (Resiliensi Layanan AI):** `src/lib/gemini.ts` menerapkan fallback berantai pada 5 model kandidat (`CANDIDATE_MODELS`), dan parser transaksi kasir (`ai-transaction-parser.ts`) memiliki mesin fallback aturan heuristik sehingga kasir tetap dapat mem-parsing kalimat walaupun API LLM mengalami gangguan kuota.
 - **`NFR-03` (Fallback Katalog Luring):** Ketika panggilan `GET /api/catalog` gagal atau koneksi terputus, `src/app/dashboard/pelanggan/page.tsx` menampilkan pemberitahuan ramah serta memuat katalog fallback dari `src/data/mockProducts.ts`.
+
+#### Hasil Uji Beban & Keamanan Terukur — Apache JMeter `5.6.3` (`1.000` Sampel, `1 Des 2026`)
+Pengujian pada `https://wadira-warung.vercel.app` memakai `jmeter/Wadira_Sprint4_Full_TestPlan.jmx` (`1.000` permintaan selama `69` detik; beban puncak `40` user bersamaan di `TG-05`, TCP/TLS rata-rata `11,4 ms`, total transfer `18,01 MB`) menghasilkan **tingkat error `0,00%` (`1.000/1.000` lulus)** dengan throughput rata-rata **`14,46 req/detik`** (puncak **`28,2 req/detik`**):
+
+| Kelompok Uji (Thread Group) | Sampel | Error | Mean | Median (`P50`) | `P90 / P95` | Max | APDEX (`500/1500ms`) |
+|---|---|---|---|---|---|---|---|
+| `TG-01` Publik UI, Login, PWA & TWA APK | `160` | `0%` | `269,8 ms` | `88 ms` | `821 / 1.061 ms` | `1.871 ms` | `0,912` |
+| `TG-02` Katalog Dinamis & Anti-Leak Modal | `80` | `0%` | `1.073,4 ms` | `1.052 ms` | `1.859 / 1.990 ms` | `2.363 ms` | `0,500` |
+| `TG-03` Keamanan RBAC, Redirect `307`, & `401` | `40` | `0%` | `331,8 ms` | `306 ms` | `448 / 594 ms` | `729 ms` | `0,950` |
+| `TG-05` Load Concurrency 40 Users | `720` | `0%` | `733,7 ms` | `602 ms` | `1.326 / 1.387 ms` | `2.018 ms` | `0,627` |
+| **Total Keseluruhan** | **`1.000`** | **`0,00%`** | **`670,6 ms`** | **`555,5 ms`** | **`1.327,9 / 1.445,9 ms`** | **`2.363 ms`** | *(P99 `1.946,7 ms`)* |
+
+- **Analisis Teknis:** Aset statis PWA/TWA (`73,9–102,2 ms`) dan SSR `/dashboard/pelanggan` (`386,8 ms` di 40 user paralel) sangat cepat; titik latensi `~900–1.665 ms` berada di `GET /api/catalog` akibat *round-trip* Vercel ↔ Supabase (`min /api/health = 507 ms`) serta 2 kueri berurutan memakai `select('*')`. Seluruh `40/40` verifikasi keamanan dan anti-leak `cost_price` lulus tanpa cacat. Detail lengkap terdapat di `jmeter/REVIEW_HASIL_JMETER_1000_SAMPEL.md`.
 
 ### 5.2 Kebutuhan Keamanan, Privasi, & Pembatasan Laju (`NFR-04` s.d. `NFR-08`)
 - **`NFR-04` (Kerahasiaan Kredensial & Kebijakan RLS Database):** Berkas `.env`, `.env.*`, `.env*.local`, sertifikat/kunci privat, dan session WhatsApp diabaikan penuh di `.gitignore`. Berdasarkan `database/secure_rls_policies.sql`, seluruh 6 tabel mengaktifkan RLS, akses baca `anon` hanya dibuka untuk `categories` & `products`, sedangkan `users`, `debts`, `payment_logs`, `transactions`, `view_piutang_jatuh_tempo`, dan `view_ringkasan_umkm` tertutup total dari `anon` dan diakses backend secara terotorisasi memakai `SUPABASE_SERVICE_ROLE_KEY`.
@@ -427,11 +440,12 @@ erDiagram
 
 ### Appendix C: Dokumen Resmi di Repositori
 1. Panduan & Checklist UAT Mitra (`TASK-80`): [`UAT_CHECKLIST_TASK_80.md`](../UAT_CHECKLIST_TASK_80.md)
-2. Skenario Uji & Laporan Simulasi Lapangan (`TASK-81` & `TASK-119`): [`LAPORAN_SIMULASI_LAPANGAN_UAT_TASK_81_119.md`](./LAPORAN_SIMULASI_LAPANGAN_UAT_TASK_81_119.md)
+2. Skenario Uji, Laporan Simulasi Lapangan, & Ringkasan JMeter (`TASK-81` & `TASK-119`): [`LAPORAN_SIMULASI_LAPANGAN_UAT_TASK_81_119.md`](./LAPORAN_SIMULASI_LAPANGAN_UAT_TASK_81_119.md)
 3. Buku Panduan Penggunaan Aplikasi (`TASK-120`): [`BUKU_PANDUAN_PENGGUNAAN_WADIRA_TASK_120.md`](./BUKU_PANDUAN_PENGGUNAAN_WADIRA_TASK_120.md)
 4. Matriks Validasi DoD & Panduan Sprint Review (`TASK-95`): [`VALIDASI_DOD_SPRINT_REVIEW.md`](./VALIDASI_DOD_SPRINT_REVIEW.md)
 5. Lampiran D & E Terstruktur (`TASK-97`): [`LAMPIRAN_D_E_CATATAN_SPRINT_UAT_TASK_97.md`](./LAMPIRAN_D_E_CATATAN_SPRINT_UAT_TASK_97.md)
 6. Panduan Cloud Hosting Vercel & PWA (`TASK-82`): [`DEPLOYMENT_PWA_GUIDE.md`](../DEPLOYMENT_PWA_GUIDE.md)
+7. Laporan Pengujian Beban & Keamanan Apache JMeter `1.000` Sampel: [`jmeter/REVIEW_HASIL_JMETER_1000_SAMPEL.md`](../jmeter/REVIEW_HASIL_JMETER_1000_SAMPEL.md) (`jmeter/Wadira_Sprint4_Full_TestPlan.jmx`)
 
 ### Appendix D: Rekap Manajemen Proyek Agile (Sprint 1 s.d. Sprint 4)
 *(Catatan detail per tanggal commit, log retrospektif lengkap, dan rekap seluruh backlog terdokumentasi di [`LAMPIRAN_D_E_CATATAN_SPRINT_UAT_TASK_97.md`](./LAMPIRAN_D_E_CATATAN_SPRINT_UAT_TASK_97.md).)*
@@ -458,7 +472,7 @@ erDiagram
 | 1 | **Repositori Kode** | `https://github.com/Okansyailendra/PPL` |
 | 2 | **Aplikasi Web / PWA Produksi** | `https://wadira-warung.vercel.app` (endpoint health `/api/health`, manifest `/manifest.webmanifest`, asset links `/.well-known/assetlinks.json`) |
 | 3 | **APK Android TWA** | `wadira-warung.apk` (`app.vercel.wadira_warung.twa`, SHA-256 tervalidasi pada `public/.well-known/assetlinks.json`) |
-| 4 | **Dokumentasi SRS, DoD, Panduan, & UAT** | `docs/SRS_IEEE_830_WADIRA.md`, `docs/VALIDASI_DOD_SPRINT_REVIEW.md`, `docs/LAPORAN_SIMULASI_LAPANGAN_UAT_TASK_81_119.md`, `docs/BUKU_PANDUAN_PENGGUNAAN_WADIRA_TASK_120.md`, `docs/LAMPIRAN_D_E_CATATAN_SPRINT_UAT_TASK_97.md`, `UAT_CHECKLIST_TASK_80.md`, `DEPLOYMENT_PWA_GUIDE.md` |
+| 4 | **Dokumentasi SRS, DoD, Panduan, UAT, & JMeter** | `docs/SRS_IEEE_830_WADIRA.md`, `docs/VALIDASI_DOD_SPRINT_REVIEW.md`, `docs/LAPORAN_SIMULASI_LAPANGAN_UAT_TASK_81_119.md`, `docs/BUKU_PANDUAN_PENGGUNAAN_WADIRA_TASK_120.md`, `docs/LAMPIRAN_D_E_CATATAN_SPRINT_UAT_TASK_97.md`, `UAT_CHECKLIST_TASK_80.md`, `DEPLOYMENT_PWA_GUIDE.md`, `jmeter/REVIEW_HASIL_JMETER_1000_SAMPEL.md` |
 | 5 | **Dokumentasi Foto Toko Warung** | [`public/images/foto_warung.jpeg`](../public/images/foto_warung.jpeg), [`public/images/foto_warung1.jpeg`](../public/images/foto_warung1.jpeg), plus slot lampiran foto lapangan/TTD basah pada [`LAMPIRAN_D_E_CATATAN_SPRINT_UAT_TASK_97.md`](./LAMPIRAN_D_E_CATATAN_SPRINT_UAT_TASK_97.md) |
 | 6 | **Board Agile (Jira `KELOMPOK_IDAN`)** | `[Tempel URL Board Jira KELOMPOK_IDAN di sini sebelum unggah laporan akhir]` |
 | 7 | **Workspace Discord/Slack Tim** | `[Tempel tautan Discord/Slack tim (#github-notif, #board-notif) di sini]` |

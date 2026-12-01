@@ -19,6 +19,7 @@ Platform kasir POS, manajemen inventaris, pembukuan laba bersih, buku piutang/ka
 | **Buku Panduan Penggunaan Aplikasi** | Panduan langkah demi langkah pasang APK/PWA, penggunaan portal Penjual & Pelanggan (`TASK-120`) | [`docs/BUKU_PANDUAN_PENGGUNAAN_WADIRA_TASK_120.md`](./docs/BUKU_PANDUAN_PENGGUNAAN_WADIRA_TASK_120.md) |
 | **Checklist & Berita Acara UAT Mitra** | Skenario pengujian lapangan 20+ produk, kasir/WA kasbon, Chat AI, dan pengesahan mitra (`TASK-80`) | [`UAT_CHECKLIST_TASK_80.md`](./UAT_CHECKLIST_TASK_80.md) |
 | **Panduan Deployment & Pemasangan PWA** | Konfigurasi environment Vercel, Google OAuth, Midtrans Sandbox, dan instalasi PWA (`TASK-82`) | [`DEPLOYMENT_PWA_GUIDE.md`](./DEPLOYMENT_PWA_GUIDE.md) |
+| **Pengujian Beban & Keamanan Apache JMeter (`1.000` Sampel)** | *Test plan* Sprint 4 (`42` sampler), dashboard hasil uji `1.000` sampel (`0,00%` error, puncak `28,2 req/s`), & analisis teknis | [`jmeter/REVIEW_HASIL_JMETER_1000_SAMPEL.md`](./jmeter/REVIEW_HASIL_JMETER_1000_SAMPEL.md) |
 
 ---
 

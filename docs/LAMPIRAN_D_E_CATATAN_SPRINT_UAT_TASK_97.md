@@ -45,7 +45,7 @@ Seluruh catatan berikut direkonstruksi dan diverifikasi langsung berdasarkan jej
   - Penutupan registrasi publik `/register` ke `/login`, pembaruan metode pembayaran Midtrans + `MidtransPaymentModal`, pembersihan foto katalog produk & penggantian emoji dengan ikon vektor (`2bb8df0`, `54fcf7e`, `3942155` — Okan; `21c7b60` — Zaki).
   - Konfigurasi PWA (`manifest.ts`, `sw.js`, `/offline`, `InstallPwaButton`, `/api/health`) & deployment Vercel (`TASK-82`, `dac97f6`), perbaikan callback OAuth HTTPS & tampilan login Google-only (`dd40490`, `0cbdc68` — Zaidan).
   - Hardening temuan pra-UAT (pencocokan produk parsial di Copilot AI, perbaikan `remaining_amount` kasbon AI, kartu cepat penjualan AI, validasi nomor WA di modal **Tagih WA**, fallback kamera barcode scanner) & checklist UAT (`TASK-80`, `ff07a7b` — Zaidan).
-  - Finalisasi SRS IEEE 830 Bab 1–6 & Validasi DoD (`TASK-95`, `3212363`), konfigurasi Digital Asset Links `/.well-known/assetlinks.json` (`982c521`) untuk APK Android `wadira-warung.apk`, serta penyusunan laporan lapangan `TASK-81`/`119` & buku panduan `TASK-120` (`c3ac262` — Zaidan mengambil alih peran `24-138` yang berhalangan hadir).
+  - Finalisasi SRS IEEE 830 Bab 1–6 & Validasi DoD (`TASK-95`, `3212363`, `5ade021`), konfigurasi Digital Asset Links `/.well-known/assetlinks.json` (`982c521`) untuk APK Android `wadira-warung.apk`, laporan lapangan `TASK-81`/`119` & buku panduan `TASK-120` (`c3ac262`), Lampiran D–E (`TASK-97`, `74276fc`), serta pengujian beban & keamanan Apache JMeter `1.000` sampel (`3783d0b`, `0,00%` error pada 40 concurrent users).
 
 ---
 
@@ -71,7 +71,7 @@ Seluruh catatan berikut direkonstruksi dan diverifikasi langsung berdasarkan jej
 | `PPL-07`, `PPL-08`, `PPL-09` | Validasi Harga Server, Midtrans QRIS/VA, Webhook SHA-512 | Zaki, Okan, Izzul | Sprint 2–4 | **Done** (`/api/payment/*`, `MidtransPaymentModal`) |
 | `PPL-10` & `PPL-11` | Portal Kasbon/Struk Pembeli, Kasir POS, Approval Kasbon, & WA Order | Okan, Zaki, Izzul | Sprint 2–4 | **Done** (`TransaksiClient`, `PiutangClient`, `struk`, `kasbon`) |
 | `PPL-12` | Komponen Komputasional (SMA 3 Periode, Restock Alert, Laba Bersih) & AI Copilot/OCR | Zaki, Zaidan | Sprint 2–4 | **Done** (`stock-algorithm.ts`, `financial-analytics.ts`, `/api/chat`) |
-| `PPL-13`, `TASK-80`, `TASK-81`, `TASK-119`, `TASK-120` | QA Audit, UAT Mitra, Simulasi Lapangan, Skenario Uji, Evaluasi Usability, & Buku Panduan | Tia (`24-138`), Zaidan (`24-068`) | Sprint 4 | **Done (Teruji di warung Ibu Helwiyah, 30 Nov 2026)** |
+| `PPL-13`, `TASK-80`, `TASK-81`, `TASK-119`, `TASK-120` | QA Audit, UAT Mitra, Simulasi Lapangan, Evaluasi Usability, JMeter `1.000` Sampel, & Buku Panduan | Tia (`24-138`), Zaidan (`24-068`) | Sprint 4 | **Done (Teruji lapangan `30 Nov` & JMeter `0%` error)** |
 | `TASK-82` | Deployment Vercel, PWA, & APK Android TWA (`wadira-warung.apk`) | Zaidan (`24-068`) | Sprint 4 | **Done (Live & APK Terverifikasi)** |
 | `PPL-14`, `TASK-95`, `TASK-97` | SRS IEEE Bab 1–6, Validasi Final DoD, & Lampiran D–E | Zaidan (`24-068`), Tia (`24-138`) | Sprint 4 | **Done** (`docs/SRS_IEEE_830_WADIRA.md` & dokumen lampiran) |
 | `PPL-15` | Video Iklan & Branding Aplikasi (YouTube 16:9, 1–2 Menit) | Tim Dokumentasi/Branding | Sprint 4 | **Menunggu Tautan Upload Final** |
