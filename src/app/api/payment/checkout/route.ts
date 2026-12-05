@@ -8,7 +8,7 @@ import {
 import { supabase } from '@/lib/supabase';
 import { applyRateLimit } from '@/lib/rate-limit';
 import { getCurrentUser } from '@/lib/auth';
-import { DEFAULT_STORE_UMKM_ID, resolveOfficialOrderPrice } from '@/lib/product-utils';
+import { DEFAULT_STORE_UMKM_ID, validateOrderItemsWithAggregatedStock } from '@/lib/product-utils';
 import crypto from 'crypto';
 
 export async function POST(req: Request) {
@@ -83,60 +83,19 @@ export async function POST(req: Request) {
     }
 
     const productMap = new Map<string, any>((dbProducts as any[]).map((p: any) => [p.id, p]));
-    const validatedItems: any[] = [];
-    let itemsTotal = 0;
-
-    for (const it of items) {
-      const pid = it.productId || it.id;
-      const dbProd = productMap.get(pid);
-
-      if (!dbProd) {
-        return NextResponse.json(
-          { error: `Produk dengan ID "${pid}" tidak ditemukan di database` },
-          { status: 404 }
-        );
-      }
-
-      const rawQty = Number(it.quantity);
-      if (!Number.isFinite(rawQty) || rawQty < 1) {
-        return NextResponse.json(
-          { error: `Jumlah pembelian untuk "${dbProd.name}" minimal 1.` },
-          { status: 400 }
-        );
-      }
-      const qty = Math.round(rawQty);
-      if (Number(dbProd.stock) < qty) {
-        return NextResponse.json(
-          {
-            error: `Stok "${dbProd.name}" tidak mencukupi (tersisa ${dbProd.stock} ${dbProd.unit || 'pcs'})`,
-          },
-          { status: 400 }
-        );
-      }
-
-      const priceResult = resolveOfficialOrderPrice(dbProd, it.price);
-      if (priceResult.error || priceResult.price === undefined) {
-        return NextResponse.json(
-          { error: priceResult.error || 'Harga produk tidak valid.' },
-          { status: 400 }
-        );
-      }
-
-      const officialPrice = priceResult.price;
-      const subtotal = officialPrice * qty;
-      itemsTotal += subtotal;
-
-      validatedItems.push({
-        id: dbProd.id,
-        productId: dbProd.id,
-        name: (it.name || dbProd.name || 'Produk').slice(0, 50),
-        price: officialPrice,
-        costPrice: dbProd.cost_price ?? 0,
-        quantity: qty,
-        unit: it.unit || dbProd.unit || 'pcs',
-        subtotal,
-      });
+    const validation = validateOrderItemsWithAggregatedStock(items, productMap);
+    if (validation.error || !validation.validatedItems) {
+      return NextResponse.json(
+        { error: validation.error || 'Item pesanan tidak valid.' },
+        { status: validation.status || 400 }
+      );
     }
+
+    const validatedItems = validation.validatedItems.map((it) => ({
+      ...it,
+      name: it.name.slice(0, 50),
+    }));
+    const itemsTotal = validatedItems.reduce((sum, it) => sum + it.subtotal, 0);
 
     const grossAmount = Math.round(itemsTotal);
     const orderId = `ORDER-${Date.now()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;

@@ -179,7 +179,7 @@ export default function KasbonPelangganPage() {
       return debts[0].customer_phone;
     }
     if (user?.phone_number) return user.phone_number;
-    return '0895-1620-1846';
+    return '';
   }, [debts, user]);
 
   // Bangun daftar mutasi riwayat kasbon yang sudah disetujui (Belanja & Pembayaran)
@@ -303,16 +303,18 @@ export default function KasbonPelangganPage() {
             <span>Belanja Barang</span>
           </Link>
 
-          {/* Tombol Tanya Pembayaran WhatsApp */}
-          <a
-            href={waPaymentLink}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white font-bold text-xs sm:text-sm shadow-xs transition-colors cursor-pointer"
-          >
-            <ArrowRight className="w-4 h-4" />
-            <span>Tanya Pembayaran</span>
-          </a>
+          {/* Tombol Tanya Pembayaran WhatsApp (hanya saat login) */}
+          {user && (
+            <a
+              href={waPaymentLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white font-bold text-xs sm:text-sm shadow-xs transition-colors cursor-pointer"
+            >
+              <ArrowRight className="w-4 h-4" />
+              <span>Tanya Pembayaran</span>
+            </a>
+          )}
         </div>
       </div>
 
@@ -620,30 +622,42 @@ export default function KasbonPelangganPage() {
               Bisa dibayar langsung ke kasir warung. Jika ingin mencicil atau mengatur jadwal pelunasan, kabari Toko Wadira, ya.
             </p>
 
-            <a
-              href={waPaymentLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full py-2.5 px-4 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-800 text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer mt-2"
-            >
-              <ArrowRight className="w-3.5 h-3.5 text-neutral-600" />
-              <span>Konfirmasi Pelunasan ke Warung</span>
-            </a>
+            {user ? (
+              <a
+                href={waPaymentLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full py-2.5 px-4 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-800 text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer mt-2"
+              >
+                <ArrowRight className="w-3.5 h-3.5 text-neutral-600" />
+                <span>Konfirmasi Pelunasan ke Warung</span>
+              </a>
+            ) : (
+              <Link
+                href="/login?redirect=/dashboard/pelanggan/kasbon"
+                className="w-full py-2.5 px-4 rounded-xl bg-[#cbf14e] hover:bg-[#bde53f] text-[#1c240d] text-xs font-bold flex items-center justify-center gap-2 transition-colors mt-2"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                <span>Masuk untuk Konfirmasi Pelunasan</span>
+              </Link>
+            )}
           </div>
 
           {/* Card 2: Akun Kasbon Pelanggan */}
           <div className="bg-white rounded-2xl border border-neutral-200/80 p-5 sm:p-6 shadow-2xs space-y-3">
             <h3 className="text-sm sm:text-base font-bold text-neutral-950 truncate">
-              Akun kasbon {customerDisplayName}
+              {user ? `Akun kasbon ${customerDisplayName}` : 'Akun kasbon pelanggan'}
             </h3>
 
             <div className="flex items-center gap-1.5 text-xs text-neutral-600 font-medium">
               <User className="w-3.5 h-3.5 text-neutral-500" />
-              <span>Pelanggan terdaftar</span>
+              <span>{user ? 'Pelanggan terdaftar' : 'Belum masuk akun'}</span>
             </div>
 
             <p className="text-xs text-neutral-500 leading-relaxed">
-              {customerDisplayName} • {customerPhone} • Perumnas Kamal, Kab. Bangkalan
+              {user
+                ? `${customerDisplayName} • ${customerPhone || 'Nomor HP belum tersimpan'} • Perumnas Kamal, Kab. Bangkalan`
+                : 'Masuk dengan akun Google untuk melihat profil kasbon yang terhubung ke akun Anda.'}
             </p>
 
             <Link

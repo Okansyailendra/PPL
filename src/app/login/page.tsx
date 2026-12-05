@@ -218,6 +218,8 @@ function LoginContent() {
 
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const isBuyerRedirect =
+    redirectParam.startsWith('/dashboard/pelanggan') || redirectParam.startsWith('/katalog');
 
   useEffect(() => {
     if (errorParam) {
@@ -264,15 +266,27 @@ function LoginContent() {
           {/* Main Editorial Hero Copy */}
           <div className="my-10 lg:my-14 space-y-3.5">
             <div className="text-[11px] font-bold text-white/60 tracking-wider uppercase">
-              MEJA OPERASIONAL WARUNG
+              {isBuyerRedirect ? 'ETALASE BELANJA WARUNG' : 'MEJA OPERASIONAL WARUNG'}
             </div>
             <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-black tracking-tight leading-[1.12]">
-              <span className="text-white block">Warung terkelola.</span>
-              <span className="text-[#d5ed70] block">Usaha lebih</span>
-              <span className="text-[#d5ed70] block">tertata.</span>
+              {isBuyerRedirect ? (
+                <>
+                  <span className="text-white block">Belanja mudah.</span>
+                  <span className="text-[#d5ed70] block">Kebutuhan rumah</span>
+                  <span className="text-[#d5ed70] block">lebih dekat.</span>
+                </>
+              ) : (
+                <>
+                  <span className="text-white block">Warung terkelola.</span>
+                  <span className="text-[#d5ed70] block">Usaha lebih</span>
+                  <span className="text-[#d5ed70] block">tertata.</span>
+                </>
+              )}
             </h1>
             <p className="text-xs sm:text-sm text-white/80 leading-relaxed max-w-sm pt-2">
-              Satu ruang kerja untuk membantu Anda menjalankan warung setiap hari.
+              {isBuyerRedirect
+                ? 'Masuk dengan akun Google untuk checkout pesanan, memantau kasbon, dan menyimpan struk belanja.'
+                : 'Satu ruang kerja untuk membantu Anda menjalankan warung setiap hari.'}
             </p>
           </div>
 
@@ -282,10 +296,12 @@ function LoginContent() {
               <ShoppingCart className="w-5 h-5 text-white/85 shrink-0 mt-0.5" />
               <div>
                 <h3 className="text-xs sm:text-sm font-bold text-white leading-tight">
-                  Kasir &amp; transaksi
+                  {isBuyerRedirect ? 'Keranjang & checkout cepat' : 'Kasir & transaksi'}
                 </h3>
                 <p className="text-[11px] text-white/70 mt-0.5 leading-snug">
-                  Catat penjualan, layani dengan tenang.
+                  {isBuyerRedirect
+                    ? 'Ambil di warung atau antar ke rumah, bayar tunai, QRIS, maupun kasbon.'
+                    : 'Catat penjualan, layani dengan tenang.'}
                 </p>
               </div>
             </div>
@@ -294,10 +310,12 @@ function LoginContent() {
               <Package className="w-5 h-5 text-white/85 shrink-0 mt-0.5" />
               <div>
                 <h3 className="text-xs sm:text-sm font-bold text-white leading-tight">
-                  Stok &amp; laporan
+                  {isBuyerRedirect ? 'Buku kasbon & struk digital' : 'Stok & laporan'}
                 </h3>
                 <p className="text-[11px] text-white/70 mt-0.5 leading-snug">
-                  Pantau persediaan dan pembukuan warung.
+                  {isBuyerRedirect
+                    ? 'Pantau catatan cicilan, nota digital warung, dan scan struk belanja.'
+                    : 'Pantau persediaan dan pembukuan warung.'}
                 </p>
               </div>
             </div>

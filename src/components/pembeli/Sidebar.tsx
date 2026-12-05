@@ -116,7 +116,7 @@ export default function Sidebar() {
               </span>
             </div>
             <span className="text-[11px] font-medium text-neutral-500">
-              06.00 – 24.00
+              08.30 – 21.00 WIB
             </span>
           </div>
 

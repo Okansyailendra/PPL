@@ -444,7 +444,7 @@ export default function StrukPelangganPage() {
     return encodeURIComponent(
       `*STRUK PEMBELIAN TOKO WADIRA*\n` +
         `--------------------------------\n` +
-        `No. Struk: #${trx.id.slice(0, 16)}\n` +
+        `No. Struk: #${trx.id}\n` +
         `Tanggal: ${formatDate(trx.created_at)}\n` +
         `Pelanggan: ${trx.customer_name || 'Pelanggan Wadira'}\n` +
         `--------------------------------\n` +
@@ -586,22 +586,35 @@ export default function StrukPelangganPage() {
 
           {/* Dropzone / Preview */}
           <div
-            onDragOver={handleDragOver}
+            onDragOver={(e) => {
+              if (!user) return;
+              handleDragOver(e);
+            }}
             onDragLeave={handleDragLeave}
-            onDrop={handleDrop}
+            onDrop={(e) => {
+              if (!user) {
+                e.preventDefault();
+                return;
+              }
+              handleDrop(e);
+            }}
             onClick={() => {
+              if (!user) return;
               if (!preview && fileInputRef.current) fileInputRef.current.click();
             }}
             className={`border-2 border-dashed rounded-2xl p-5 flex flex-col items-center justify-center text-center transition min-h-[220px] ${
-              isDragging
+              !user
+                ? 'border-neutral-200 bg-neutral-100/70 opacity-65 cursor-not-allowed'
+                : isDragging
                 ? 'border-[#4a5829] bg-[#eef5db]/40'
                 : 'border-neutral-300 hover:border-[#4a5829] bg-neutral-50/50'
-            } ${!preview ? 'cursor-pointer' : ''}`}
+            } ${user && !preview ? 'cursor-pointer' : ''}`}
           >
             <input
               ref={fileInputRef}
               type="file"
               accept="image/png, image/jpeg, image/jpg, image/webp"
+              disabled={!user}
               className="hidden"
               onChange={handleFileChange}
             />
@@ -610,6 +623,7 @@ export default function StrukPelangganPage() {
               type="file"
               accept="image/*"
               capture="environment"
+              disabled={!user}
               className="hidden"
               onChange={handleFileChange}
             />
@@ -665,22 +679,26 @@ export default function StrukPelangganPage() {
                 <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
                   <button
                     type="button"
+                    disabled={!user}
                     onClick={(e) => {
                       e.stopPropagation();
+                      if (!user) return;
                       fileInputRef.current?.click();
                     }}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#d5ed70] hover:bg-[#c6e558] text-[#1c240d] text-xs font-bold transition cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#d5ed70] hover:bg-[#c6e558] text-[#1c240d] text-xs font-bold transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     <span>Pilih File</span>
                   </button>
                   <button
                     type="button"
+                    disabled={!user}
                     onClick={(e) => {
                       e.stopPropagation();
+                      if (!user) return;
                       cameraInputRef.current?.click();
                     }}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#4a5829] hover:bg-[#3d4922] text-[#e8f699] text-xs font-bold transition cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#4a5829] hover:bg-[#3d4922] text-[#e8f699] text-xs font-bold transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <Camera className="w-3.5 h-3.5" />
                     <span>Ambil Foto</span>
@@ -781,6 +799,7 @@ export default function StrukPelangganPage() {
             </div>
           )}
 
+          <fieldset disabled={!user} className="space-y-5 disabled:opacity-60">
           {/* Meta Info: Toko, Tanggal, Metode */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <div>
@@ -978,6 +997,7 @@ export default function StrukPelangganPage() {
               )}
             </button>
           </div>
+          </fieldset>
         </form>
       </section>
 
@@ -1228,7 +1248,7 @@ export default function StrukPelangganPage() {
                     {searchQuery
                       ? `Tidak ada transaksi dengan kata kunci "${searchQuery}".`
                       : requireLogin
-                      ? 'Silakan masuk dengan Google atau cari berdasarkan nomor telepon atau ID pesanan di atas.'
+                      ? 'Silakan masuk dengan akun Google Anda untuk melihat dan mencari riwayat nota digital warung.'
                       : 'Belum ada riwayat pesanan online atau kasir untuk akun ini.'}
                   </p>
                 </div>
@@ -1260,7 +1280,7 @@ export default function StrukPelangganPage() {
                         <div className="flex items-start justify-between gap-2">
                           <div className="space-y-0.5">
                             <span className="text-[10px] font-mono font-bold text-neutral-400 uppercase tracking-wider block">
-                              #{trx.id.slice(0, 18)}
+                              #{trx.id}
                             </span>
                             <h4 className="text-sm font-extrabold text-neutral-950">
                               {trx.customer_name || 'Pelanggan Wadira'}
@@ -1459,7 +1479,7 @@ export default function StrukPelangganPage() {
           storeSubtitle: 'Warung Madura & Layanan Digital',
           storeAddress: 'Jl. Mangga Raya No. 28, Perumnas Kamal',
           storePhone: 'WhatsApp: 0895-1620-1846',
-          receiptNumber: `#${selectedTrx.id.slice(0, 16)}`,
+          receiptNumber: `#${selectedTrx.id}`,
           dateLabel: formatDate(selectedTrx.created_at),
           customerName: selectedTrx.customer_name || 'Umum',
           customerPhone: selectedTrx.customer_phone || null,

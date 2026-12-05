@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { CartProvider, useCart } from '@/context/CartContext';
 import Footer from '@/components/pembeli/Footer';
@@ -46,6 +46,8 @@ function KeranjangContent() {
     updateQuantity,
     updateVariant,
     removeFromCart,
+    getProductCartQuantity,
+    syncCartWithCatalog,
     clearCart,
     fulfillmentType,
     setFulfillmentType,
@@ -85,6 +87,8 @@ function KeranjangContent() {
     waUrl: string;
   } | null>(null);
   const [validationError, setValidationError] = useState('');
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const hasSyncedRef = useRef(false);
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const [paymentResult, setPaymentResult] = useState<{ status: 'success' | 'pending' | 'error'; message: string; orderId?: string } | null>(null);
 
@@ -101,8 +105,6 @@ function KeranjangContent() {
           }
           if (data.user.phone_number) {
             setCustomerPhone((prev) => prev || data.user.phone_number);
-          } else {
-            setCustomerPhone((prev) => prev || '08123456789');
           }
         }
       } catch {
@@ -111,6 +113,44 @@ function KeranjangContent() {
     }
     checkAuthSession();
   }, []);
+
+  // Sinkronkan stok & harga terbaru dari database saat keranjang dibuka
+  useEffect(() => {
+    if (cart.length === 0 || hasSyncedRef.current) return;
+    hasSyncedRef.current = true;
+
+    let active = true;
+    async function syncStock() {
+      try {
+        const res = await fetch('/api/catalog', { cache: 'no-store' });
+        const json = await res.json();
+        if (!active || !json?.success || !Array.isArray(json?.data?.products)) return;
+
+        const { adjusted, removed } = syncCartWithCatalog(json.data.products);
+        const now = new Date();
+        const timeStr = `${String(now.getHours()).padStart(2, '0')}.${String(now.getMinutes()).padStart(2, '0')} WIB`;
+        setLastSyncedAt(timeStr);
+
+        const notices: string[] = [];
+        if (adjusted.length > 0) {
+          notices.push(`Jumlah disesuaikan dengan stok terbaru: ${adjusted.join(', ')}`);
+        }
+        if (removed.length > 0) {
+          notices.push(`Dihapus karena stok habis: ${removed.join(', ')}`);
+        }
+        if (notices.length > 0) {
+          setValidationError(notices.join('. '));
+        }
+      } catch {
+        // ignore network failure, fallback to local state
+      }
+    }
+
+    syncStock();
+    return () => {
+      active = false;
+    };
+  }, [cart.length, syncCartWithCatalog]);
 
   // Jika opsi antar dipilih, paksa metode pembayaran menjadi Transfer / QRIS (non-tunai)
   useEffect(() => {
@@ -157,11 +197,15 @@ function KeranjangContent() {
     (item) => item.product.name.toLowerCase().includes('galon') || item.product.unit === 'galon'
   );
 
-  const handleCheckoutWA = () => {
-    if (cart.length === 0) return;
+  const handleCheckoutWA = async () => {
+    if (cart.length === 0 || isProcessingPayment) return;
 
     if (!customerName.trim()) {
       setValidationError('Silakan isi Nama Pemesan.');
+      return;
+    }
+    if (fulfillmentType === 'delivery' && !customerAddress.trim()) {
+      setValidationError('Alamat Pengantaran wajib diisi untuk pengiriman ke rumah.');
       return;
     }
     setValidationError('');
@@ -178,6 +222,41 @@ function KeranjangContent() {
       );
     } catch {
       // ignore
+    }
+
+    setIsProcessingPayment(true);
+    let generatedOrderId = '';
+    try {
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customer: {
+            name: customerName.trim(),
+            phone: customerPhone.trim(),
+            address: customerAddress.trim(),
+            notes: customerNote.trim(),
+          },
+          items: cart.map((item) => ({
+            productId: item.product.id,
+            name: item.product.name + (item.selectedVariant ? ` (${item.selectedVariant.name})` : ''),
+            quantity: item.quantity,
+            price: item.selectedVariant ? item.selectedVariant.price : item.product.price,
+            unit: item.selectedVariant ? item.selectedVariant.name : (item.product.unit || 'pcs'),
+          })),
+          fulfillmentType,
+          paymentMethod,
+        }),
+      });
+      const resJson = await res.json();
+      if (!res.ok) {
+        throw new Error(resJson.error || 'Gagal memproses pesanan. Periksa kembali stok barang.');
+      }
+      generatedOrderId = resJson.orderId || '';
+    } catch (err: any) {
+      setValidationError(err?.message || 'Gagal memproses pesanan. Periksa kembali stok barang.');
+      setIsProcessingPayment(false);
+      return;
     }
 
     const now = new Date();
@@ -207,9 +286,10 @@ function KeranjangContent() {
         ? 'Bayar Tunai di Warung'
         : 'Transfer / QRIS';
 
+    const orderCodeLine = generatedOrderId ? `*ID Pesanan:* #${generatedOrderId}\n` : '';
     const formattedMessage = `*PESANAN BELANJA BARU*
 *Toko:* ${WARUNG_NAME}
-----------------------------------------
+${orderCodeLine}----------------------------------------
 _${formattedDate}_
 
 *DATA PEMESAN:*
@@ -232,6 +312,7 @@ ${fulfillmentType === 'delivery'
     window.open(waUrl, '_blank');
 
     // Kosongkan keranjang belanja agar saat belanja berikutnya keranjang bersih
+    setIsProcessingPayment(false);
     setKasbonSuccessInfo(null);
     setMidtransSuccessInfo(null);
     clearCart();
@@ -331,20 +412,38 @@ ${fulfillmentType === 'delivery'
   const handlePayWithMidtrans = async () => {
     if (cart.length === 0) return;
 
-    // Otomatis lengkapi nama & nomor HP jika pengguna belum sempat mengisinya
-    const finalName = customerName.trim() || currentUser?.owner_name || 'Ainur Raftuzzaki';
-    const finalPhone = customerPhone.trim() || currentUser?.phone_number || '08123456789';
+    const finalName = customerName.trim();
+    const finalPhone = customerPhone.trim();
 
-    if (!customerName.trim()) {
-      setCustomerName(finalName);
+    if (!finalName) {
+      setValidationError('Nama Pemesan wajib diisi.');
+      return;
     }
-    if (!customerPhone.trim()) {
-      setCustomerPhone(finalPhone);
+    if (!finalPhone || finalPhone.replace(/[^0-9]/g, '').length < 9) {
+      setValidationError('Nomor WhatsApp / HP yang valid wajib diisi untuk pembayaran online.');
+      return;
+    }
+    if (fulfillmentType === 'delivery' && !customerAddress.trim()) {
+      setValidationError('Alamat Pengantaran wajib diisi untuk pengiriman ke rumah.');
+      return;
     }
 
     try {
       setIsProcessingPayment(true);
       setValidationError('');
+
+      try {
+        localStorage.setItem(
+          'warung_customer_profile',
+          JSON.stringify({
+            name: finalName,
+            phone: finalPhone,
+            address: customerAddress.trim(),
+          })
+        );
+      } catch {
+        // ignore
+      }
 
       // Kirim request ke backend untuk membuat tagihan Midtrans Core API (QRIS / Virtual Account)
       const res = await fetch('/api/payment/checkout', {
@@ -667,6 +766,12 @@ ${fulfillmentType === 'delivery'
                       </span>
                     </div>
 
+                    {validationError && (
+                      <div className="mx-6 mt-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-900">
+                        {validationError}
+                      </div>
+                    )}
+
                     {/* Table Header Bar */}
                     <div className="px-6 py-2.5 bg-slate-50/90 border-b border-slate-200/70 grid grid-cols-12 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
                       <div className="col-span-6 sm:col-span-7">PRODUK &amp; SATUAN</div>
@@ -682,6 +787,10 @@ ${fulfillmentType === 'delivery'
                           : item.product.price;
                         const subtotal = itemPrice * item.quantity;
                         const itemKey = `${item.product.id}-${item.selectedVariant?.id || 'default'}`;
+                        const isPPOBItem = item.product.category === 'Tagihan & Pulsa';
+                        const maxStock = Math.max(0, Math.floor(Number(item.product.stock) || 0));
+                        const inCartForProduct = getProductCartQuantity(item.product.id);
+                        const isAtMaxStock = !isPPOBItem && inCartForProduct >= maxStock;
 
                         // Available variants for this product
                         const availableVariants = item.product.variants || [
@@ -711,7 +820,7 @@ ${fulfillmentType === 'delivery'
 
                                 {/* Dropdown Pilihan Satuan / Label PPOB */}
                                 <div className="flex items-center gap-1.5 flex-wrap">
-                                  {item.product.category === 'Tagihan & Pulsa' ? (
+                                  {isPPOBItem ? (
                                     <span className="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-md font-bold">
                                       {item.selectedVariant?.name || 'Layanan Digital'} • {item.selectedVariant?.sublabel || ''}
                                     </span>
@@ -748,12 +857,19 @@ ${fulfillmentType === 'delivery'
                                     Rp{itemPrice.toLocaleString('id-ID')} / {item.selectedVariant?.name || item.product.unit || 'pcs'}
                                   </span>
                                 </div>
+                                {!isPPOBItem && (
+                                  <span className={`text-[10px] font-semibold block ${isAtMaxStock ? 'text-amber-700' : 'text-slate-400'}`}>
+                                    {isAtMaxStock
+                                      ? `Maks. stok tersedia (${maxStock} ${item.product.unit || 'pcs'})`
+                                      : `Stok tersedia: ${maxStock} ${item.product.unit || 'pcs'}`}
+                                  </span>
+                                )}
                               </div>
                             </div>
 
                             {/* Stepper Jumlah */}
                             <div className="col-span-3 sm:col-span-2 flex items-center justify-center">
-                              {item.product.category === 'Tagihan & Pulsa' ? (
+                              {isPPOBItem ? (
                                 <span className="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-1 rounded-lg">
                                   1x
                                 </span>
@@ -777,6 +893,8 @@ ${fulfillmentType === 'delivery'
                                   </span>
                                   <button
                                     type="button"
+                                    disabled={isAtMaxStock}
+                                    title={isAtMaxStock ? `Stok maksimal ${maxStock} ${item.product.unit || 'pcs'}` : undefined}
                                     onClick={() =>
                                       updateQuantity(
                                         item.product.id,
@@ -784,7 +902,7 @@ ${fulfillmentType === 'delivery'
                                         item.selectedVariant?.id
                                       )
                                     }
-                                    className="w-7 h-7 flex items-center justify-center text-emerald-800 hover:bg-emerald-50 rounded-lg transition active:scale-90"
+                                    className="w-7 h-7 flex items-center justify-center text-emerald-800 hover:bg-emerald-50 rounded-lg transition active:scale-90 disabled:opacity-40 disabled:cursor-not-allowed"
                                   >
                                     <Plus className="w-3.5 h-3.5" />
                                   </button>
@@ -817,7 +935,11 @@ ${fulfillmentType === 'delivery'
                     <div className="px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 flex items-center justify-between text-xs">
                       <div className="flex items-center gap-2 text-emerald-800 font-semibold">
                         <CheckCircle2 className="w-4 h-4 fill-emerald-600 text-white" />
-                        <span>Semua barang tersedia • Diperbarui 09.41 WIB</span>
+                        <span>
+                          {lastSyncedAt
+                            ? `Stok tersinkron • Diperbarui ${lastSyncedAt}`
+                            : 'Memeriksa ketersediaan stok terbaru...'}
+                        </span>
                       </div>
                       <button
                         onClick={clearCart}
@@ -1233,11 +1355,12 @@ ${fulfillmentType === 'delivery'
                         ) : (
                           <button
                             type="button"
+                            disabled={isProcessingPayment}
                             onClick={handleCheckoutWA}
-                            className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-[#d4f952] hover:bg-[#c4ec3e] text-neutral-950 font-black text-xs border border-[#c4ec3e] shadow-xs transition flex items-center justify-center gap-2 cursor-pointer"
+                            className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-[#d4f952] hover:bg-[#c4ec3e] text-neutral-950 font-black text-xs border border-[#c4ec3e] shadow-xs transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                           >
                             <Send className="w-4 h-4" />
-                            <span>Kirim Pesanan ke WhatsApp</span>
+                            <span>{isProcessingPayment ? 'Memproses Pesanan...' : 'Kirim Pesanan ke WhatsApp'}</span>
                           </button>
                         )}
                       </div>
@@ -1349,11 +1472,12 @@ ${fulfillmentType === 'delivery'
                         ) : (
                           <button
                             type="button"
+                            disabled={isProcessingPayment}
                             onClick={handleCheckoutWA}
-                            className="w-full py-3.5 px-4 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs sm:text-sm rounded-xl flex items-center justify-center gap-2 shadow-md shadow-emerald-700/20 transition active:scale-[0.99] cursor-pointer"
+                            className="w-full py-3.5 px-4 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs sm:text-sm rounded-xl flex items-center justify-center gap-2 shadow-md shadow-emerald-700/20 transition active:scale-[0.99] cursor-pointer disabled:opacity-50"
                           >
                             <Send className="w-4 h-4" />
-                            <span>Kirim ke WhatsApp</span>
+                            <span>{isProcessingPayment ? 'Memproses Pesanan...' : 'Kirim ke WhatsApp'}</span>
                           </button>
                         )}
 
@@ -1382,7 +1506,7 @@ ${fulfillmentType === 'delivery'
                         Belanja sesuai kebutuhan
                       </h4>
                       <p className="text-[11px] text-slate-500 leading-relaxed mt-1">
-                        Ubah satuan di tiap produk. Harga otomatis mengikuti eceran, renteng, atau dus yang dipilih.
+                        Atur jumlah tiap produk sesuai kebutuhan. Total belanja otomatis terhitung dan terhubung dengan stok kasir.
                       </p>
                     </div>
                   </div>

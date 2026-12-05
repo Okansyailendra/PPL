@@ -35,6 +35,8 @@ export default function CartDrawer() {
     setIsCartOpen,
     updateQuantity,
     removeFromCart,
+    getProductCartQuantity,
+    syncCartWithCatalog,
     clearCart,
     totalPrice,
     totalItems,
@@ -105,6 +107,20 @@ export default function CartDrawer() {
     }
     if (isCartOpen) {
       checkSession();
+      if (cart.length > 0) {
+        fetch('/api/catalog', { cache: 'no-store' })
+          .then((res) => res.json())
+          .then((json) => {
+            if (json?.success && Array.isArray(json?.data?.products)) {
+              const { adjusted, removed } = syncCartWithCatalog(json.data.products);
+              const notices: string[] = [];
+              if (adjusted.length > 0) notices.push(`Disesuaikan ke stok terbaru: ${adjusted.join(', ')}`);
+              if (removed.length > 0) notices.push(`Stok habis: ${removed.join(', ')}`);
+              if (notices.length > 0) setValidationError(notices.join('. '));
+            }
+          })
+          .catch(() => {});
+      }
     }
   }, [isCartOpen]);
 
@@ -146,6 +162,11 @@ export default function CartDrawer() {
       return;
     }
 
+    if (!customerPhone.trim() || customerPhone.replace(/[^0-9]/g, '').length < 9) {
+      setValidationError('Nomor WhatsApp / HP yang valid wajib diisi untuk pembayaran online.');
+      return;
+    }
+
     if (fulfillmentType === 'delivery' && !customerAddress.trim()) {
       setValidationError('Alamat pengiriman wajib diisi.');
       return;
@@ -155,7 +176,7 @@ export default function CartDrawer() {
     setIsSubmitting(true);
 
     const finalName = customerName.trim();
-    const finalPhone = customerPhone.trim() || '08123456789';
+    const finalPhone = customerPhone.trim();
 
     try {
       localStorage.setItem(
@@ -323,12 +344,9 @@ export default function CartDrawer() {
         return;
       }
     } catch (err: any) {
-      if (paymentMethod === 'kasbon') {
-        setValidationError(err?.message || 'Gagal mengajukan kasbon pesanan.');
-        setIsSubmitting(false);
-        return;
-      }
-      console.warn('Pencatatan order ke database gagal, tetap membuka WhatsApp:', err);
+      setValidationError(err?.message || 'Gagal memproses pesanan. Periksa kembali stok barang.');
+      setIsSubmitting(false);
+      return;
     }
 
     // 3. Susun Tanggal dan waktu pesanan
@@ -519,6 +537,10 @@ ${generatedOrderId ? `✅ _Pesanan sudah tercatat di sistem kasir Toko Wadira (\
                 {cart.map((item) => {
                   const itemPrice = item.selectedVariant ? item.selectedVariant.price : item.product.price;
                   const itemKey = `${item.product.id}-${item.selectedVariant?.id || 'default'}`;
+                  const isPPOBItem = item.product.category === 'Tagihan & Pulsa';
+                  const maxStock = Math.max(0, Math.floor(Number(item.product.stock) || 0));
+                  const inCartForProduct = getProductCartQuantity(item.product.id);
+                  const isAtMaxStock = !isPPOBItem && inCartForProduct >= maxStock;
                   return (
                     <div
                       key={itemKey}
@@ -537,9 +559,14 @@ ${generatedOrderId ? `✅ _Pesanan sudah tercatat di sistem kasir Toko Wadira (\
                           Rp {itemPrice.toLocaleString('id-ID')}
                           <span className="text-[11px] text-slate-400 font-normal"> / {item.selectedVariant?.name || item.product.unit || 'pcs'}</span>
                         </p>
+                        {!isPPOBItem && isAtMaxStock && (
+                          <span className="inline-block text-[10px] font-semibold text-amber-700 mt-0.5">
+                            Maks. stok tersedia ({maxStock} {item.product.unit || 'pcs'})
+                          </span>
+                        )}
                       </div>
 
-                      {item.product.category === 'Tagihan & Pulsa' ? (
+                      {isPPOBItem ? (
                         <div className="flex items-center gap-2 shrink-0">
                           <span className="text-xs font-extrabold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
                             1x transaksi
@@ -555,7 +582,10 @@ ${generatedOrderId ? `✅ _Pesanan sudah tercatat di sistem kasir Toko Wadira (\
                       ) : (
                         <div className="flex items-center gap-1.5 shrink-0">
                           <button
-                            onClick={() => updateQuantity(item.product.id, item.quantity - 1, item.selectedVariant?.id)}
+                            onClick={() => {
+                              updateQuantity(item.product.id, item.quantity - 1, item.selectedVariant?.id);
+                              if (validationError) setValidationError('');
+                            }}
                             className="w-7 h-7 rounded-lg border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-100 active:scale-95 transition"
                           >
                             <Minus className="w-3.5 h-3.5" />
@@ -564,8 +594,15 @@ ${generatedOrderId ? `✅ _Pesanan sudah tercatat di sistem kasir Toko Wadira (\
                             {item.quantity}
                           </span>
                           <button
-                            onClick={() => updateQuantity(item.product.id, item.quantity + 1, item.selectedVariant?.id)}
-                            className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center hover:bg-emerald-100 active:scale-95 transition"
+                            disabled={isAtMaxStock}
+                            title={isAtMaxStock ? `Stok maksimal ${maxStock} ${item.product.unit || 'pcs'}` : undefined}
+                            onClick={() => {
+                              const res = updateQuantity(item.product.id, item.quantity + 1, item.selectedVariant?.id);
+                              if (!res.success && res.message) {
+                                setValidationError(res.message);
+                              }
+                            }}
+                            className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center hover:bg-emerald-100 active:scale-95 transition disabled:opacity-40 disabled:cursor-not-allowed"
                           >
                             <Plus className="w-3.5 h-3.5" />
                           </button>

@@ -13,22 +13,25 @@ interface ProductCardProps {
 
 export default function ProductCard({ product }: ProductCardProps) {
   const router = useRouter();
-  const { addToCart } = useCart();
+  const { addToCart, getProductCartQuantity } = useCart();
   const [justAdded, setJustAdded] = useState(false);
 
   const stock = typeof product.stock === 'number' ? product.stock : 0;
   const isOutOfStock = stock <= 0;
   const isLowStock = !isOutOfStock && (product.isLowStock || stock <= (product.min_stock || 5));
   const isPPOB = product.category === 'Tagihan & Pulsa' || product.categoryLabel === 'Tagihan & Pulsa';
+  const inCartQty = getProductCartQuantity(product.id);
+  const isAtStockLimit = !isPPOB && !isOutOfStock && inCartQty >= stock;
 
   const handleAdd = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (isOutOfStock) return;
+    if (isOutOfStock || isAtStockLimit) return;
     if (isPPOB) {
       router.push(`/dashboard/pelanggan/produk/${product.id}`);
       return;
     }
-    addToCart(product);
+    const res = addToCart(product);
+    if (!res.success) return;
     setJustAdded(true);
     setTimeout(() => setJustAdded(false), 900);
   };
@@ -102,13 +105,26 @@ export default function ProductCard({ product }: ProductCardProps) {
         <button
           onClick={handleAdd}
           type="button"
-          disabled={isOutOfStock}
-          aria-label={isPPOB ? `Pilih ${product.name}` : isOutOfStock ? `${product.name} habis` : `Tambah ${product.name} ke keranjang`}
+          disabled={isOutOfStock || isAtStockLimit}
+          title={
+            isAtStockLimit
+              ? `Maksimal stok (${stock} ${product.unit || 'pcs'}) sudah di keranjang`
+              : undefined
+          }
+          aria-label={
+            isPPOB
+              ? `Pilih ${product.name}`
+              : isOutOfStock
+                ? `${product.name} habis`
+                : isAtStockLimit
+                  ? `Stok ${product.name} sudah maksimal di keranjang`
+                  : `Tambah ${product.name} ke keranjang`
+          }
           className={`h-8 rounded-xl flex items-center justify-center transition-all active:scale-95 ${
             isPPOB
               ? 'px-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold text-xs gap-1 cursor-pointer'
               : `w-8 ${
-                  isOutOfStock
+                  isOutOfStock || isAtStockLimit
                     ? 'bg-neutral-100 text-neutral-400 border border-neutral-200 cursor-not-allowed'
                     : justAdded
                       ? 'bg-[#d4f952] text-neutral-950 font-bold border border-[#c4ec3e] shadow-xs cursor-pointer'
@@ -123,6 +139,8 @@ export default function ProductCard({ product }: ProductCardProps) {
             </>
           ) : isOutOfStock ? (
             <Ban className="w-4 h-4 text-neutral-400" />
+          ) : isAtStockLimit ? (
+            <Check className="w-4 h-4 text-neutral-400" />
           ) : justAdded ? (
             <Check className="w-4 h-4 stroke-[3]" />
           ) : (

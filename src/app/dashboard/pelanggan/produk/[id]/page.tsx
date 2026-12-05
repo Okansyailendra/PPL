@@ -117,7 +117,7 @@ function ProductDetailSkeleton() {
 }
 
 function ProductDetailContent({ productId }: { productId: string }) {
-  const { addToCart, setIsCartOpen } = useCart();
+  const { addToCart, setIsCartOpen, getProductCartQuantity } = useCart();
   const [justAdded, setJustAdded] = useState(false);
 
   const [product, setProduct] = useState<Product | null>(null);
@@ -271,7 +271,10 @@ function ProductDetailContent({ productId }: { productId: string }) {
 
   const subtotal = isPPOB ? ppobTotal : activeProduct.price * quantity;
   const totalItemCount = isPPOB ? 1 : quantity;
-  const exceedsStock = !isPPOB && totalItemCount > stock;
+  const inCartQty = getProductCartQuantity(activeProduct.id);
+  const remainingStock = isPPOB ? Number.MAX_SAFE_INTEGER : Math.max(0, stock - inCartQty);
+  const isCartAtStockLimit = !isPPOB && !isOutOfStock && remainingStock <= 0;
+  const exceedsStock = !isPPOB && !isOutOfStock && totalItemCount > remainingStock;
 
   const handleAddToCart = () => {
     if (isOutOfStock && !isPPOB) return;
@@ -287,8 +290,9 @@ function ProductDetailContent({ productId }: { productId: string }) {
       return;
     }
 
-    if (exceedsStock) return;
-    addToCart(activeProduct, defaultVariant, quantity);
+    if (isCartAtStockLimit || exceedsStock) return;
+    const res = addToCart(activeProduct, undefined, quantity);
+    if (!res.success) return;
     setJustAdded(true);
     setTimeout(() => {
       setJustAdded(false);
@@ -825,7 +829,9 @@ function ProductDetailContent({ productId }: { productId: string }) {
                     Atur Jumlah Belanja
                   </label>
                   <span className="text-xs text-slate-400">
-                    Maks: {stock} {activeProduct.unit || 'pcs'}
+                    {inCartQty > 0
+                      ? `Di keranjang: ${inCartQty} • Sisa bisa ditambah: ${remainingStock} ${activeProduct.unit || 'pcs'}`
+                      : `Maks: ${stock} ${activeProduct.unit || 'pcs'}`}
                   </span>
                 </div>
 
@@ -835,7 +841,7 @@ function ProductDetailContent({ productId }: { productId: string }) {
                     <button
                       type="button"
                       onClick={() => setQuantity((prev) => Math.max(1, prev - 1))}
-                      disabled={quantity <= 1 || isOutOfStock}
+                      disabled={quantity <= 1 || isOutOfStock || isCartAtStockLimit}
                       className="w-10 h-10 rounded-xl bg-white border border-slate-200/80 shadow-2xs flex items-center justify-center text-slate-700 hover:bg-slate-100 active:scale-95 transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                     >
                       <Minus className="w-4 h-4" />
@@ -843,21 +849,21 @@ function ProductDetailContent({ productId }: { productId: string }) {
                     <input
                       type="number"
                       min="1"
-                      max={stock}
+                      max={Math.max(1, remainingStock)}
                       value={quantity}
                       onChange={(e) => {
                         const val = parseInt(e.target.value, 10);
                         if (!isNaN(val) && val >= 1) {
-                          setQuantity(Math.min(val, Math.max(1, stock)));
+                          setQuantity(Math.min(val, Math.max(1, remainingStock)));
                         }
                       }}
-                      disabled={isOutOfStock}
+                      disabled={isOutOfStock || isCartAtStockLimit}
                       className="w-16 text-center text-base font-black text-slate-900 bg-transparent focus:outline-hidden"
                     />
                     <button
                       type="button"
-                      onClick={() => setQuantity((prev) => Math.min(stock, prev + 1))}
-                      disabled={isOutOfStock || quantity >= stock}
+                      onClick={() => setQuantity((prev) => Math.min(remainingStock, prev + 1))}
+                      disabled={isOutOfStock || isCartAtStockLimit || quantity >= remainingStock}
                       className="w-10 h-10 rounded-xl bg-[#cbf14e] hover:bg-[#bef03b] text-[#1c240d] font-bold shadow-2xs flex items-center justify-center active:scale-95 transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                     >
                       <Plus className="w-4 h-4" />
@@ -867,15 +873,15 @@ function ProductDetailContent({ productId }: { productId: string }) {
                   {/* Quick Quantity Buttons */}
                   <div className="flex flex-wrap items-center gap-1.5">
                     {[1, 2, 5, 10].map((num) => {
-                      if (stock > 0 && num > stock && num !== 1) return null;
+                      if (num > stock || (remainingStock > 0 && num > remainingStock && num !== 1)) return null;
                       const isCurrent = quantity === num;
                       return (
                         <button
                           key={num}
                           type="button"
                           onClick={() => setQuantity(num)}
-                          disabled={isOutOfStock || num > stock}
-                          className={`px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                          disabled={isOutOfStock || isCartAtStockLimit || num > remainingStock}
+                          className={`px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                             isCurrent
                               ? 'bg-[#1c240d] text-white shadow-xs'
                               : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
@@ -885,18 +891,18 @@ function ProductDetailContent({ productId }: { productId: string }) {
                         </button>
                       );
                     })}
-                    {stock > 5 && (
+                    {remainingStock > 5 && (
                       <button
                         type="button"
-                        onClick={() => setQuantity(stock)}
-                        disabled={isOutOfStock}
+                        onClick={() => setQuantity(remainingStock)}
+                        disabled={isOutOfStock || isCartAtStockLimit}
                         className={`px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-                          quantity === stock
+                          quantity === remainingStock
                             ? 'bg-[#1c240d] text-white shadow-xs'
                             : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200'
                         }`}
                       >
-                        Semua ({stock})
+                        Semua ({remainingStock})
                       </button>
                     )}
                   </div>
@@ -920,10 +926,14 @@ function ProductDetailContent({ productId }: { productId: string }) {
                 </div>
               </div>
 
-              {exceedsStock && (
+              {(exceedsStock || isCartAtStockLimit) && (
                 <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-center gap-2 text-xs text-rose-800 font-semibold">
                   <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
-                  <span>Jumlah ({quantity} {activeProduct.unit || 'pcs'}) melebihi stok yang tersedia ({stock} {activeProduct.unit || 'pcs'}).</span>
+                  <span>
+                    {isCartAtStockLimit
+                      ? `Stok ${activeProduct.name} (${stock} ${activeProduct.unit || 'pcs'}) sudah berada di keranjang Anda.`
+                      : `Jumlah (${quantity} + ${inCartQty} di keranjang) melebihi stok yang tersedia (${stock} ${activeProduct.unit || 'pcs'}).`}
+                  </span>
                 </div>
               )}
             </div>
@@ -933,9 +943,9 @@ function ProductDetailContent({ productId }: { productId: string }) {
               <button
                 onClick={handleAddToCart}
                 type="button"
-                disabled={isOutOfStock || exceedsStock}
+                disabled={isOutOfStock || isCartAtStockLimit || exceedsStock}
                 className={`w-full py-4 px-6 rounded-2xl font-black text-sm flex items-center justify-center gap-2 shadow-xs transition active:scale-[0.99] ${
-                  isOutOfStock || exceedsStock
+                  isOutOfStock || isCartAtStockLimit || exceedsStock
                     ? 'bg-neutral-200 text-neutral-400 border border-neutral-300 cursor-not-allowed'
                     : justAdded
                       ? 'bg-[#d4f952] text-neutral-950 border border-[#c4ec3e] cursor-pointer'
@@ -946,6 +956,11 @@ function ProductDetailContent({ productId }: { productId: string }) {
                   <>
                     <Ban className="w-4 h-4 text-neutral-400" />
                     <span>Stok Barang Sedang Habis</span>
+                  </>
+                ) : isCartAtStockLimit ? (
+                  <>
+                    <Check className="w-4 h-4 text-neutral-400" />
+                    <span>Stok Maksimal Sudah di Keranjang</span>
                   </>
                 ) : exceedsStock ? (
                   <>

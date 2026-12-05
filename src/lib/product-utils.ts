@@ -153,3 +153,83 @@ export function resolveOfficialOrderPrice(
   return { price: dbPrice };
 }
 
+export interface ValidatedOrderItem {
+  id: string;
+  productId: string;
+  name: string;
+  quantity: number;
+  price: number;
+  costPrice: number;
+  unit: string;
+  subtotal: number;
+}
+
+/**
+ * Memvalidasi daftar item pesanan terhadap produk di DB, termasuk agregasi jumlah per productId
+ * agar duplikasi baris produk yang sama tidak bisa melewati batas stok.
+ */
+export function validateOrderItemsWithAggregatedStock(
+  items: any[],
+  productMap: Map<string, any>
+): {
+  validatedItems?: ValidatedOrderItem[];
+  requestedQtyByProductId?: Map<string, number>;
+  error?: string;
+  status?: number;
+} {
+  const validatedItems: ValidatedOrderItem[] = [];
+  const requestedQtyByProductId = new Map<string, number>();
+
+  for (const item of items) {
+    const pid = item.productId || item.id;
+    const dbProd = productMap.get(pid);
+    if (!dbProd) {
+      return {
+        error: `Produk dengan ID "${pid}" tidak ditemukan di database`,
+        status: 404,
+      };
+    }
+
+    const rawQty = Number(item.quantity);
+    if (!Number.isFinite(rawQty) || rawQty < 1) {
+      return {
+        error: `Jumlah pesanan untuk "${dbProd.name}" minimal 1.`,
+        status: 400,
+      };
+    }
+
+    const requiredQty = Math.round(rawQty);
+    const totalRequestedForProduct = (requestedQtyByProductId.get(pid) || 0) + requiredQty;
+    requestedQtyByProductId.set(pid, totalRequestedForProduct);
+
+    if (dbProd.category !== 'Tagihan & Pulsa' && Number(dbProd.stock) < totalRequestedForProduct) {
+      return {
+        error: `Stok "${dbProd.name}" tidak mencukupi (tersisa ${dbProd.stock} ${dbProd.unit || 'pcs'})`,
+        status: 400,
+      };
+    }
+
+    const priceResult = resolveOfficialOrderPrice(dbProd, item.price);
+    if (priceResult.error || priceResult.price === undefined) {
+      return {
+        error: priceResult.error || 'Harga produk tidak valid.',
+        status: 400,
+      };
+    }
+
+    const officialPrice = priceResult.price;
+    validatedItems.push({
+      id: dbProd.id,
+      productId: dbProd.id,
+      name: String(item.name || dbProd.name || 'Produk Warung').slice(0, 120),
+      quantity: requiredQty,
+      price: officialPrice,
+      costPrice: dbProd.cost_price ?? 0,
+      unit: item.unit || dbProd.unit || 'pcs',
+      subtotal: officialPrice * requiredQty,
+    });
+  }
+
+  return { validatedItems, requestedQtyByProductId };
+}
+

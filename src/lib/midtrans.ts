@@ -75,32 +75,50 @@ export async function syncMidtransTransactionStatus(
     statusResponse?.fraud_status
   );
 
-  if (newPaymentStatus !== existingTrx?.payment_status) {
-    await supabase
-      .from('transactions')
-      .update({ payment_status: newPaymentStatus })
-      .eq('id', orderId);
+  if (newPaymentStatus === existingTrx?.payment_status) {
+    return newPaymentStatus;
   }
 
-  if (newPaymentStatus === 'SETTLEMENT') {
+  // Update kondisional agar hanya satu request paralel yang menang transisi ke SETTLEMENT (mencegah potong stok 2x).
+  const { data: updateRes, error: updateErr } = await supabase
+    .from('transactions')
+    .update({ payment_status: newPaymentStatus })
+    .eq('id', orderId)
+    .neq('payment_status', 'SETTLEMENT')
+    .select('id');
+
+  if (updateErr) {
+    console.error(`[Midtrans Sync] Gagal update status transaksi ${orderId}:`, updateErr);
+    return existingTrx?.payment_status || 'PENDING';
+  }
+
+  const didTransition = Array.isArray(updateRes)
+    ? updateRes.length > 0
+    : Number((updateRes as any)?.affectedRows || 0) > 0;
+
+  if (newPaymentStatus === 'SETTLEMENT' && didTransition) {
     const items =
       typeof existingTrx.items === 'string'
         ? JSON.parse(existingTrx.items)
         : existingTrx.items || [];
 
+    const qtyByProductId = new Map<string, number>();
     for (const it of items) {
       const productId = it.productId || it.id;
       if (!productId) continue;
+      const qty = Math.max(1, Math.round(Number(it.quantity) || 1));
+      qtyByProductId.set(productId, (qtyByProductId.get(productId) || 0) + qty);
+    }
 
+    for (const [productId, totalQty] of qtyByProductId.entries()) {
       const { data: product } = await supabase
         .from('products')
-        .select('id, stock')
+        .select('id, stock, category')
         .eq('id', productId)
         .single();
 
-      if (product) {
-        const qty = Number(it.quantity) || 1;
-        const updatedStock = Math.max(0, (Number(product.stock) || 0) - qty);
+      if (product && product.category !== 'Tagihan & Pulsa') {
+        const updatedStock = Math.max(0, (Number(product.stock) || 0) - totalQty);
         await supabase
           .from('products')
           .update({ stock: updatedStock })
